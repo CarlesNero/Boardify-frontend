@@ -1,0 +1,194 @@
+.button {
+  width: max-content;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  transition: all 0.2s linear;
+  color: var(--black);
+  outline: none;
+}
+
+.primary {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+
+  /*   svg {
+    fill: var(--color-primary);
+  } */
+
+  &:hover {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+  }
+}
+
+.secondary {
+  background-color: var(--color-neutral-light);
+  border: 1px solid var(--color-neutral-light);
+
+  &:hover {
+    background-color: var(--color-neutral);
+    border: 1px solid var(--color-white);
+    color: var(--color-white);
+  }
+}
+
+.tertiary {
+  background-color: var(--color-tertiary);
+  border: 1px solid var(--color-tertiary);
+
+  &:hover {
+    color: var(--color-neutral-light);
+    background-color: var(--color-tertiary-light);
+  }
+}
+
+.outline {
+  background-color: var(--color-neutral);
+  border: 1px solid var(--color-white);
+  color: var(--color-white);
+
+  &:hover {
+    background-color: var(--color-neutral-light);
+    border-color: var(--color-secondary);
+    color: var(--color-secondary);
+  }
+
+  &.disabled {
+    border-color: var(--gray-200);
+  }
+}
+
+.active {
+  background-color: var(--color-secondary);
+  border: 1px solid var(--color-secondary);
+  color: var(--color-neutral);
+
+  &:hover {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-primary-light);
+  }
+
+  &.disabled {
+    border-color: var(--gray-200);
+  }
+}
+
+.disabled {
+  color: var(--gray-400);
+  background-color: var(--gray-200);
+  pointer-events: none;
+
+  svg {
+    fill: var(--color-gray);
+  }
+}
+
+.pill {
+  border-radius: 39px;
+}
+
+.circle {
+  border-radius: 100%;
+  flex-shrink: 0;
+}
+
+.xs {
+  padding: 5px 10px;
+  font: var(--font-xs);
+
+  svg {
+    height: 16px;
+    width: 16px;
+  }
+
+  &.circle {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+}
+
+.sm {
+  padding: 7px 15px;
+  font: var(--font-sm);
+
+  svg {
+    height: 18px;
+    width: 18px;
+  }
+
+  &.circle {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+}
+
+.md {
+  padding: 10px 20px;
+  font: var(--font-md);
+
+  svg {
+    height: 20px;
+    width: 20px;
+  }
+
+  &.circle {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+}
+
+.lg {
+  padding: 16px 32px;
+  font: var(--font-base);
+
+  svg {
+    height: 24px;
+    width: 24px;
+  }
+
+  &.circle {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+  }
+}
+
+.xs,
+.sm,
+.md,
+.lg {
+  font-weight: 600;
+}
+
+.font-xs {
+  font-weight: 400;
+}
+.font-sm {
+  font-weight: 500;
+}
+.font-md {
+  font-weight: 600;
+}
+.font-lg {
+  font-weight: 700;
+}
+
+.ghost {
+  background-color: transparent;
+  border: none;
+  padding: 0;
+  font-weight: 500;
+}
+
+.fullWidth {
+  width: 100%;
+}
