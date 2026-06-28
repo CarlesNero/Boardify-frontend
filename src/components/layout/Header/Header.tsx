@@ -5,7 +5,6 @@ import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
 import SettingsIcon from "@mui/icons-material/Settings";
-import DashboardIcon from "@mui/icons-material/Dashboard";
 import { Button } from "../../common";
 import { Link, useNavigate } from "react-router-dom";
 import { AppRoutes, routePaths } from "@/config/router/routePaths";

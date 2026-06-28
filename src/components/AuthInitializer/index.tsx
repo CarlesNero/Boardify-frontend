@@ -1,7 +1,7 @@
 // src/components/AuthInitializer/index.tsx
 import React, { useEffect, useState } from "react";
 import { useAppDispatch } from "@/store/hooks";
-import { setUser, setLoading, logout } from "@/store/slices/authSlice";
+import { setLoading, logout } from "@/store/slices/authSlice";
 
 interface AuthInitializerProps {
   children: React.ReactNode;
