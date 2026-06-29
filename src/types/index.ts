@@ -1,32 +1,57 @@
 // src/types/index.ts
+
+// ============ USUARIO ============
 export interface User {
   id: number;
   user: string;
   email: string;
   password?: string;
   isActive: boolean;
-  createdAt: string;
+  createdAt: string; // ISO date string
   config: Config;
   profile: Profile;
   widgets: Widget[];
 }
 
+// ============ CONFIGURACIÓN ============
 export interface Config {
   id: number;
   theme: string;
   location: string;
 }
 
+// ============ PERFIL ============
 export interface Profile {
   id: number;
-  bookmarks: any[];
+  name: string;
+  bookmarks: Bookmark[];
+}
+
+// ============ BOOKMARK ============
+export interface Bookmark {
+  id: number;
+  imagen: string; // URL del favicon o imagen
+  link: string; // URL del bookmark
+  title: string; // Título del bookmark
+}
+
+// ============ WIDGET ============
+export enum WidgetType {
+  CLOCK = "clock",
+  WEATHER = "weather",
+  NEWS = "news",
+  CALENDAR = "calendar",
+  NOTES = "notes",
 }
 
 export interface Widget {
   id: number;
-  // Añade aquí los campos de Widget
+  tipo: WidgetType;
+  position: number;
+  enabled: boolean;
 }
 
+// ============ AUTENTICACIÓN ============
 export interface LoginCredentials {
   email: string;
   password: string;
@@ -43,9 +68,21 @@ export interface AuthResponse {
   user?: User;
 }
 
+// ============ ESTADO DE REDUX ============
 export interface AuthState {
   token: string | null;
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
+
+// ============ ERRORES DE API ============
+export interface ApiError {
+  statusCode: number;
+  message: string | string[];
+  error?: string;
+}
+
+// ============ UTILIDADES ============
+export type Nullable<T> = T | null;
+export type Optional<T> = T | undefined;
