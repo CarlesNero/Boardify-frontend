@@ -1,7 +1,9 @@
 // src/pages/Register/RegisterPage.tsx
 import React, { useState, type FormEvent, type ChangeEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useRegisterMutation } from "@/api/authApi";
+import { useAppDispatch } from "@/store/hooks";
+import { setCredentials } from "@/store/slices/authSlice";
+import authService from "@/api/authService";
 import { type RegisterData } from "@/types";
 import TerminalIcon from "@mui/icons-material/Terminal";
 
@@ -17,9 +19,9 @@ const RegisterPage: React.FC = () => {
     confirmPassword: "",
   });
   const [error, setError] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-
-  const [register, { isLoading }] = useRegisterMutation();
+  const dispatch = useAppDispatch();
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -31,25 +33,48 @@ const RegisterPage: React.FC = () => {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setIsLoading(true);
 
     if (formData.password !== formData.confirmPassword) {
       setError("Las contraseñas no coinciden");
+      setIsLoading(false);
       return;
     }
 
     try {
       const { confirmPassword, ...registerData } = formData;
-      await register(registerData).unwrap();
-      navigate("/dashboard");
+
+      // 1. Registrar
+      const registerResponse = await authService.register(registerData);
+
+      if (registerResponse.access_token) {
+        // 2. Guardar token
+        localStorage.setItem("access_token", registerResponse.access_token);
+
+        // 3. Obtener perfil
+        const userData = await authService.getProfile();
+
+        // 4. Guardar en Redux
+        dispatch(
+          setCredentials({
+            token: registerResponse.access_token,
+            user: userData,
+          }),
+        );
+
+        // 5. Redirigir
+        navigate("/");
+      }
     } catch (err: any) {
-      setError(err.data?.message || "Error al registrarse");
+      setError(err.response?.data?.message || "Error al registrarse");
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Logo y título */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
             <TerminalIcon className="text-4xl text-primary" />
@@ -58,7 +83,6 @@ const RegisterPage: React.FC = () => {
           <p className="text-gray text-sm">Crea tu cuenta gratis</p>
         </div>
 
-        {/* Card del formulario */}
         <div className="bg-neutral-light/50 backdrop-blur-sm rounded-2xl shadow-2xl p-8 border border-primary-transparent">
           <h2 className="text-2xl font-semibold text-white mb-6 text-center">
             Crear cuenta

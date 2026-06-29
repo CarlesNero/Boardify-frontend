@@ -1,6 +1,5 @@
 // src/store/slices/authSlice.ts
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { authApi } from "@/api/authApi";
 import { type AuthState, type User } from "@/types";
 
 const initialState: AuthState = {
@@ -42,44 +41,6 @@ const authSlice = createSlice({
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
-  },
-  extraReducers: (builder) => {
-    // Login
-    builder.addMatcher(
-      authApi.endpoints.login.matchFulfilled,
-      (state, { payload }) => {
-        state.token = payload.access_token;
-        state.isAuthenticated = true;
-      },
-    );
-
-    // Register
-    builder.addMatcher(
-      authApi.endpoints.register.matchFulfilled,
-      (state, { payload }) => {
-        state.token = payload.access_token;
-        state.isAuthenticated = true;
-      },
-    );
-
-    // GetProfile
-    builder.addMatcher(
-      authApi.endpoints.getProfile.matchFulfilled,
-      (state, { payload }) => {
-        state.user = payload;
-        state.isAuthenticated = true;
-        localStorage.setItem("user", JSON.stringify(payload));
-      },
-    );
-
-    // Logout
-    builder.addMatcher(authApi.endpoints.logout.matchFulfilled, (state) => {
-      state.token = null;
-      state.user = null;
-      state.isAuthenticated = false;
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("user");
-    });
   },
 });
 

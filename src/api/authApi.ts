@@ -1,76 +1,37 @@
-// src/api/authApi.ts
-import { env } from "@/config/env/env";
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+// src/api/authService.ts
+import api from "./axios";
+import {
+  type LoginCredentials,
+  type RegisterData,
+  type AuthResponse,
+  type User,
+} from "@/types";
 
-const API_URL = env.apiUrl;
-
-const baseQuery = fetchBaseQuery({
-  baseUrl: API_URL,
-  credentials: "include",
-  prepareHeaders: (headers, { getState }) => {
-    const state = getState() as { auth: { token: string | null } };
-    const token = state.auth.token;
-
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    headers.set("Content-Type", "application/json");
-    return headers;
+export const authService = {
+  // Login
+  login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>("/auth/login", credentials);
+    return response.data;
   },
-});
 
-export const authApi = createApi({
-  reducerPath: "authApi",
-  baseQuery,
-  tagTypes: ["User", "Auth"],
-  endpoints: (builder) => ({
-    login: builder.mutation({
-      query: (credentials) => ({
-        url: "/auth/login",
-        method: "POST",
-        body: credentials,
-      }),
-      transformResponse: (response: any) => {
-        if (response.access_token) {
-          localStorage.setItem("access_token", response.access_token);
-        }
-        return response;
-      },
-      invalidatesTags: ["Auth"],
-    }),
-    register: builder.mutation({
-      query: (userData) => ({
-        url: "/auth/register",
-        method: "POST",
-        body: userData,
-      }),
-      transformResponse: (response: any) => {
-        if (response.access_token) {
-          localStorage.setItem("access_token", response.access_token);
-        }
-        return response;
-      },
-      invalidatesTags: ["Auth"],
-    }),
-    getProfile: builder.query({
-      query: () => "/auth/me",
-      providesTags: ["User"],
-    }),
-    logout: builder.mutation({
-      queryFn: () => {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("user");
-        return { data: { success: true } };
-      },
-      invalidatesTags: ["Auth", "User"],
-    }),
-  }),
-});
+  // Register
+  register: async (userData: RegisterData): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>("/auth/register", userData);
+    return response.data;
+  },
 
-// ✅ Exportar los hooks correctamente
-export const {
-  useLoginMutation,
-  useRegisterMutation,
-  useGetProfileQuery,
-  useLogoutMutation,
-} = authApi;
+  // Get profile
+  getProfile: async (): Promise<User> => {
+    const response = await api.get<User>("/auth/me");
+    return response.data;
+  },
+
+  // Logout
+  logout: async (): Promise<{ success: boolean }> => {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("user");
+    return { success: true };
+  },
+};
+
+export default authService;

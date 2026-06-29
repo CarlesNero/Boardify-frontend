@@ -1,59 +1,57 @@
 // src/pages/Login/LoginPage.tsx
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useLoginMutation, useGetProfileQuery } from "@/api/authApi";
 import { useAppDispatch } from "@/store/hooks";
-import { setCredentials } from "@/store/slices/authSlice"; // ✅ Usar setCredentials
+import { setCredentials } from "@/store/slices/authSlice";
 import { routePaths, AppRoutes } from "@/config/router/routePaths";
+import authService from "@/api/authService";
 import TerminalIcon from "@mui/icons-material/Terminal";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const [login, { isLoading }] = useLoginMutation();
-
-  // ✅ Hook para obtener el perfil
-  const { refetch: refetchProfile } = useGetProfileQuery(undefined, {
-    skip: true,
-  });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    setIsLoading(true);
 
     try {
       // 1. Hacer login
-      const result = await login({ email, password }).unwrap();
+      const loginResponse = await authService.login({ email, password });
 
-      if (result.access_token) {
-        // 2. Obtener el perfil
-        const { data: userData } = await refetchProfile();
+      if (loginResponse.access_token) {
+        // 2. Guardar token en localStorage
+        localStorage.setItem("access_token", loginResponse.access_token);
 
-        if (userData) {
-          // 3. Guardar token y usuario juntos usando setCredentials
-          dispatch(
-            setCredentials({
-              token: result.access_token,
-              user: userData,
-            }),
-          );
-        }
+        // 3. Obtener perfil
+        const userData = await authService.getProfile();
 
-        // 4. Redirigir al home
+        // 4. Guardar en Redux
+        dispatch(
+          setCredentials({
+            token: loginResponse.access_token,
+            user: userData,
+          }),
+        );
+
+        // 5. Redirigir
         navigate(routePaths[AppRoutes.HOME]);
       }
     } catch (err: any) {
-      setError(err.data?.message || "Error al iniciar sesión");
+      setError(err.response?.data?.message || "Error al iniciar sesión");
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Logo y título */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
             <TerminalIcon className="text-4xl text-primary" />
@@ -62,7 +60,6 @@ const LoginPage = () => {
           <p className="text-gray text-sm">Inicia sesión para continuar</p>
         </div>
 
-        {/* Card del formulario */}
         <div className="bg-neutral-light/50 backdrop-blur-sm rounded-2xl shadow-2xl p-8 border border-primary-transparent">
           <h2 className="text-2xl font-semibold text-white mb-6 text-center">
             Bienvenido de nuevo

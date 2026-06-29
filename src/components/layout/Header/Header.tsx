@@ -10,6 +10,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { AppRoutes, routePaths } from "@/config/router/routePaths";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout } from "@/store/slices/authSlice";
+import authService from "@/api/authService";
 
 export const Header = () => {
   const navigate = useNavigate();
@@ -30,11 +31,20 @@ export const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user");
-    dispatch(logout());
-    navigate(routePaths[AppRoutes.LOGIN]);
+  const handleLogout = async () => {
+    try {
+      // ✅ Usar authService para logout
+      await authService.logout();
+      dispatch(logout());
+      navigate(routePaths[AppRoutes.LOGIN]);
+    } catch (error) {
+      // Si falla, limpiar localmente
+      console.error("Error al cerrar sesión:", error);
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
+      dispatch(logout());
+      navigate(routePaths[AppRoutes.LOGIN]);
+    }
   };
 
   const toggleMenu = () => {
@@ -78,9 +88,9 @@ export const Header = () => {
           </Button>
         </Link>
 
-        {/* ✅ Contenedor del menú - usamos div en lugar de button */}
+        {/* Contenedor del menú */}
         <div className="relative" ref={menuRef}>
-          {/* ✅ Botón del menú - solo el Button sin wrapper button */}
+          {/* Botón del menú */}
           <div
             onClick={toggleMenu}
             className="cursor-pointer nav-link focus:outline-none"
