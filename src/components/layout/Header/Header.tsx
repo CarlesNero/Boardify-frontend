@@ -55,10 +55,6 @@ export const Header = () => {
     setIsMenuOpen(!isMenuOpen);
   };
 
-  const toggleProfileMenu = () => {
-    setIsProfileMenuOpen(!isProfileMenuOpen);
-  };
-
   // ✅ Función para seleccionar un perfil con loading sutil
   const handleSelectProfile = async (profile: Profile) => {
     // Si ya está cargando este perfil, ignorar
