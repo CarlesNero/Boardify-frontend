@@ -21,21 +21,14 @@ export const Header = () => {
     (state) => state.auth,
   );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [loadingProfileId, setLoadingProfileId] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
 
+  // Cerrar menú al hacer clic fuera
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
-      }
-      if (
-        profileMenuRef.current &&
-        !profileMenuRef.current.contains(event.target as Node)
-      ) {
-        setIsProfileMenuOpen(false);
       }
     };
 
@@ -62,7 +55,7 @@ export const Header = () => {
 
     // Si es el mismo perfil, no hacer nada
     if (selectedProfile?.id === profile.id) {
-      setIsProfileMenuOpen(false);
+      setIsMenuOpen(false);
       return;
     }
 
@@ -86,7 +79,7 @@ export const Header = () => {
         dispatch(setSelectedProfile(updatedProfile));
       }
 
-      setIsProfileMenuOpen(false);
+      setIsMenuOpen(false);
     } catch (error) {
       console.error("Error al recargar perfiles:", error);
     } finally {
@@ -107,6 +100,7 @@ export const Header = () => {
         </div>
         <div className="w-0.5 h-4 bg-gray-600" />
 
+        {/* ✅ NAV con perfiles */}
         <nav>
           <ul className="flex space-x-4">
             {profiles.map((profile) => (
@@ -135,6 +129,7 @@ export const Header = () => {
           </Button>
         </Link>
 
+        {/* Menú de usuario */}
         <div className="relative" ref={menuRef}>
           <div
             onClick={toggleMenu}
@@ -188,7 +183,6 @@ export const Header = () => {
                             key={profile.id}
                             onClick={() => {
                               handleSelectProfile(profile);
-                              setIsMenuOpen(false);
                             }}
                             className={`flex items-center justify-between w-full px-4 py-2 text-sm transition-colors ${
                               selectedProfile?.id === profile.id
