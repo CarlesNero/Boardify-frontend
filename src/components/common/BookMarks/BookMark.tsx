@@ -18,6 +18,7 @@ export const BookMarks = () => {
   const [editingBookmark, setEditingBookmark] = useState<Bookmark | null>(null);
   const [isDeleting, setIsDeleting] = useState<number | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
 
   const bookmarks = selectedProfile?.bookmarks || [];
 
@@ -65,6 +66,11 @@ export const BookMarks = () => {
     }
   };
 
+  // ✅ Alternar modo edición
+  const toggleEditMode = () => {
+    setIsEditMode(!isEditMode);
+  };
+
   // ✅ Si está refrescando, mostrar un loading sutil
   if (isRefreshing) {
     return (
@@ -107,7 +113,7 @@ export const BookMarks = () => {
 
   return (
     <div>
-      {/* Header con botón de agregar */}
+      {/* Header con botón de agregar y modo edición */}
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-sm font-medium text-gray-400">
@@ -120,13 +126,28 @@ export const BookMarks = () => {
             {bookmarks.length} bookmarks
           </span>
         </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary/20 hover:bg-primary/30 text-primary rounded-lg transition-colors"
-        >
-          <AddIcon className="w-4 h-4" />
-          Agregar
-        </button>
+        <div className="flex items-center gap-2">
+          {/* ✅ Botón de modo edición */}
+          <button
+            onClick={toggleEditMode}
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors ${
+              isEditMode
+                ? "bg-primary/30 text-primary border border-primary/50"
+                : "bg-neutral/50 text-gray-400 hover:text-white hover:bg-neutral/70 border border-transparent"
+            }`}
+          >
+            <EditIcon className="w-4 h-4" />
+            {isEditMode ? "Desactivar edición" : "Editar panel"}
+          </button>
+
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary/20 hover:bg-primary/30 text-primary rounded-lg transition-colors"
+          >
+            <AddIcon className="w-4 h-4" />
+            Agregar
+          </button>
+        </div>
       </div>
 
       {/* Grid de bookmarks */}
@@ -134,10 +155,18 @@ export const BookMarks = () => {
         {bookmarks.map((bookmark: Bookmark) => (
           <div
             key={bookmark.id}
-            className="group relative flex flex-col items-center p-3 bg-neutral/30 rounded-lg border border-primary-transparent hover:border-primary hover:bg-primary-transparent transition-all duration-200 hover:scale-105"
+            className={`group relative flex flex-col items-center p-3 bg-neutral/30 rounded-lg border transition-all duration-200 ${
+              isEditMode
+                ? "border-primary/50 hover:border-primary hover:bg-primary-transparent"
+                : "border-primary-transparent hover:border-primary hover:bg-primary-transparent"
+            } ${isEditMode ? "hover:scale-105" : "hover:scale-105"}`}
           >
-            {/* ✅ Botones de acción - siempre visibles en móvil, hover en desktop */}
-            <div className="absolute -top-2 -right-2 flex gap-1 md:opacity-0 md:group-hover:opacity-100 transition-all duration-200">
+            {/* ✅ Botones de acción - visibles solo en modo edición */}
+            <div
+              className={`absolute -top-2 -right-2 flex gap-1 transition-all duration-200 ${
+                isEditMode ? "opacity-100" : "opacity-0 pointer-events-none"
+              }`}
+            >
               {/* Botón de editar */}
               <button
                 onClick={() => handleEditBookmark(bookmark)}
@@ -199,6 +228,11 @@ export const BookMarks = () => {
                 {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
               </p>
             </a>
+
+            {/* ✅ Indicador visual de que el modo edición está activo */}
+            {isEditMode && (
+              <div className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-primary animate-pulse" />
+            )}
           </div>
         ))}
       </div>
