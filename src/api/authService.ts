@@ -8,28 +8,31 @@ import {
 } from "@/types";
 
 export const authService = {
-  // Login
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>("/auth/login", credentials);
     return response.data;
   },
 
-  // Register
   register: async (userData: RegisterData): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>("/auth/register", userData);
     return response.data;
   },
 
-  // Get profile
   getProfile: async (): Promise<User> => {
     const response = await api.get<User>("/auth/me");
     return response.data;
   },
 
-  // Logout
+  // ✅ Nuevo método para refrescar el perfil
+  refreshProfile: async (): Promise<User> => {
+    const response = await api.get<User>("/auth/me");
+    return response.data;
+  },
+
   logout: async (): Promise<{ success: boolean }> => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("user");
+    localStorage.removeItem("selectedProfile");
     return { success: true };
   },
 };

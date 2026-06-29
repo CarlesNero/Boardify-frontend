@@ -5,25 +5,37 @@ import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
 import SettingsIcon from "@mui/icons-material/Settings";
+import CheckIcon from "@mui/icons-material/Check";
 import { Button } from "../../common";
 import { Link, useNavigate } from "react-router-dom";
 import { AppRoutes, routePaths } from "@/config/router/routePaths";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { logout } from "@/store/slices/authSlice";
+import { logout, setSelectedProfile, setUser } from "@/store/slices/authSlice";
+import type { Profile } from "@/types";
 import authService from "@/api/authService";
 
 export const Header = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { user, isAuthenticated } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated, selectedProfile } = useAppSelector(
+    (state) => state.auth,
+  );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [loadingProfileId, setLoadingProfileId] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar menú al hacer clic fuera
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
+      }
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setIsProfileMenuOpen(false);
       }
     };
 
@@ -31,25 +43,62 @@ export const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = async () => {
-    try {
-      // ✅ Usar authService para logout
-      await authService.logout();
-      dispatch(logout());
-      navigate(routePaths[AppRoutes.LOGIN]);
-    } catch (error) {
-      // Si falla, limpiar localmente
-      console.error("Error al cerrar sesión:", error);
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("user");
-      dispatch(logout());
-      navigate(routePaths[AppRoutes.LOGIN]);
-    }
+  const handleLogout = () => {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("selectedProfile");
+    dispatch(logout());
+    navigate(routePaths[AppRoutes.LOGIN]);
   };
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
   };
+
+  const toggleProfileMenu = () => {
+    setIsProfileMenuOpen(!isProfileMenuOpen);
+  };
+
+  // ✅ Función para seleccionar un perfil con loading sutil
+  const handleSelectProfile = async (profile: Profile) => {
+    // Si ya está cargando este perfil, ignorar
+    if (loadingProfileId === profile.id) return;
+
+    // Si es el mismo perfil, no hacer nada
+    if (selectedProfile?.id === profile.id) {
+      setIsProfileMenuOpen(false);
+      return;
+    }
+
+    setLoadingProfileId(profile.id);
+
+    try {
+      // ✅ 1. Actualizar visualmente el perfil seleccionado (optimista)
+      dispatch(setSelectedProfile(profile));
+
+      // ✅ 2. Recargar los datos en segundo plano
+      const updatedUser = await authService.refreshProfile();
+
+      // ✅ 3. Actualizar el estado con los nuevos datos
+      dispatch(setUser(updatedUser));
+
+      // ✅ 4. Asegurar que el perfil seleccionado sigue siendo el mismo
+      const updatedProfile = updatedUser.profiles?.find(
+        (p) => p.id === profile.id,
+      );
+      if (updatedProfile) {
+        dispatch(setSelectedProfile(updatedProfile));
+      }
+
+      setIsProfileMenuOpen(false);
+    } catch (error) {
+      console.error("Error al recargar perfiles:", error);
+    } finally {
+      setLoadingProfileId(null);
+    }
+  };
+
+  const profiles = user?.profiles || [];
 
   return (
     <header className="flex items-center justify-between px-4 py-3 text-white max-w-7xl mx-auto">
@@ -61,26 +110,28 @@ export const Header = () => {
           </Link>
         </div>
         <div className="w-0.5 h-4 bg-gray-600" />
+
         <nav>
           <ul className="flex space-x-4">
-            <li>
-              <Link to="/" className="nav-link">
-                General
-              </Link>
-            </li>
-            <li>
-              <Link to="/" className="nav-link">
-                Games
-              </Link>
-            </li>
-            <li>
-              <Link to="/" className="nav-link">
-                Media
-              </Link>
-            </li>
+            {profiles.map((profile) => (
+              <li key={profile.id}>
+                <button
+                  onClick={() => handleSelectProfile(profile)}
+                  className={`nav-link text-sm transition-all duration-200 ${
+                    selectedProfile?.id === profile.id
+                      ? "text-primary font-semibold"
+                      : "text-gray-300 hover:text-white"
+                  } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
+                  disabled={loadingProfileId !== null}
+                >
+                  {profile.name}
+                </button>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>
+
       <div className="flex items-center gap-4">
         <Link to="/login" className="nav-link">
           <Button theme="outline" form="circle" size="xs">
@@ -88,9 +139,7 @@ export const Header = () => {
           </Button>
         </Link>
 
-        {/* Contenedor del menú */}
         <div className="relative" ref={menuRef}>
-          {/* Botón del menú */}
           <div
             onClick={toggleMenu}
             className="cursor-pointer nav-link focus:outline-none"
@@ -108,7 +157,6 @@ export const Header = () => {
             </Button>
           </div>
 
-          {/* Menú desplegable */}
           {isMenuOpen && (
             <>
               <div
@@ -119,7 +167,6 @@ export const Header = () => {
               <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg py-1 z-20 border border-gray-700">
                 {isAuthenticated ? (
                   <>
-                    {/* Info del usuario */}
                     <div className="px-4 py-2 border-b border-gray-700">
                       <p className="text-sm font-medium text-white">
                         {user?.user || user?.email}
@@ -127,7 +174,47 @@ export const Header = () => {
                       <p className="text-xs text-gray-400 truncate">
                         {user?.email}
                       </p>
+                      <p className="text-xs text-primary mt-1">
+                        Perfil activo:{" "}
+                        {selectedProfile?.name ||
+                          (profiles.length > 0 && profiles[0]?.name) ||
+                          "general"}
+                      </p>
                     </div>
+
+                    {profiles.length > 1 && (
+                      <>
+                        <div className="px-4 py-1 text-xs text-gray-500 border-b border-gray-700">
+                          Cambiar perfil
+                        </div>
+                        {profiles.map((profile) => (
+                          <button
+                            key={profile.id}
+                            onClick={() => {
+                              handleSelectProfile(profile);
+                              setIsMenuOpen(false);
+                            }}
+                            className={`flex items-center justify-between w-full px-4 py-2 text-sm transition-colors ${
+                              selectedProfile?.id === profile.id
+                                ? "text-primary font-semibold bg-primary/5"
+                                : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                            } ${loadingProfileId === profile.id ? "opacity-50" : ""}`}
+                            disabled={loadingProfileId !== null}
+                          >
+                            <span>{profile.name}</span>
+                            <div className="flex items-center gap-2">
+                              {selectedProfile?.id === profile.id && (
+                                <CheckIcon className="w-4 h-4 text-primary" />
+                              )}
+                              {loadingProfileId === profile.id && (
+                                <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                              )}
+                            </div>
+                          </button>
+                        ))}
+                        <hr className="border-gray-700" />
+                      </>
+                    )}
 
                     <Link
                       to="/profile"
@@ -140,7 +227,6 @@ export const Header = () => {
 
                     <hr className="border-gray-700" />
 
-                    {/* Botón de logout */}
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);

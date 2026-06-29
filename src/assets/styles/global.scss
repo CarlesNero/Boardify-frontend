@@ -134,9 +134,9 @@ body::after {
 }
 
 .nav-link {
-  color: var(--color-white);
   text-decoration: none;
   transition: color 0.2s ease;
+  cursor: pointer;
 }
 
 .nav-link:hover {

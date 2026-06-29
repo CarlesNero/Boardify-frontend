@@ -1,16 +1,24 @@
 // src/types/index.ts
 
 // ============ USUARIO ============
+// src/types/index.ts
 export interface User {
   id: number;
   user: string;
   email: string;
   password?: string;
   isActive: boolean;
-  createdAt: string; // ISO date string
+  createdAt: string;
   config: Config;
-  profile: Profile;
+  profiles: Profile[]; // ✅ Ahora es un array
   widgets: Widget[];
+}
+
+export interface Profile {
+  id: number;
+  name: string;
+  bookmarks: Bookmark[];
+  user?: User; // Relación inversa (opcional)
 }
 
 // ============ CONFIGURACIÓN ============
@@ -18,13 +26,6 @@ export interface Config {
   id: number;
   theme: string;
   location: string;
-}
-
-// ============ PERFIL ============
-export interface Profile {
-  id: number;
-  name: string;
-  bookmarks: Bookmark[];
 }
 
 // ============ BOOKMARK ============
@@ -74,6 +75,7 @@ export interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  selectedProfile: Profile | null;
 }
 
 // ============ ERRORES DE API ============
