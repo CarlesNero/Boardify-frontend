@@ -33,7 +33,8 @@ export interface Bookmark {
   id: number;
   imagen: string; // URL del favicon o imagen
   link: string; // URL del bookmark
-  title: string; // Título del bookmark
+  title: string;
+  position: number; // Título del bookmark
 }
 
 // ============ WIDGET ============

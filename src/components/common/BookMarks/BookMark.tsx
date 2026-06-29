@@ -8,6 +8,8 @@ import { BookmarkModal } from "./BookmarkModal";
 import EditIcon from "@mui/icons-material/Edit";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import { CircularProgress } from "@mui/material";
 
 export const BookMarks = () => {
@@ -19,8 +21,59 @@ export const BookMarks = () => {
   const [isDeleting, setIsDeleting] = useState<number | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
 
   const bookmarks = selectedProfile?.bookmarks || [];
+
+  // ✅ Mover bookmark hacia arriba
+  const handleMoveUp = async (index: number) => {
+    if (index === 0) return;
+    setIsReordering(true);
+    try {
+      const newBookmarks = [...bookmarks];
+      [newBookmarks[index], newBookmarks[index - 1]] = [
+        newBookmarks[index - 1],
+        newBookmarks[index],
+      ];
+      await saveBookmarkOrder(newBookmarks);
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
+  // ✅ Mover bookmark hacia abajo
+  const handleMoveDown = async (index: number) => {
+    if (index === bookmarks.length - 1) return;
+    setIsReordering(true);
+    try {
+      const newBookmarks = [...bookmarks];
+      [newBookmarks[index], newBookmarks[index + 1]] = [
+        newBookmarks[index + 1],
+        newBookmarks[index],
+      ];
+      await saveBookmarkOrder(newBookmarks);
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
+  // ✅ Guardar el orden de los bookmarks
+  const saveBookmarkOrder = async (newBookmarks: Bookmark[]) => {
+    try {
+      const bookmarkIds = newBookmarks.map((b) => b.id);
+      await bookmarkService.reorderBookmarks(selectedProfile!.id, bookmarkIds);
+
+      const updatedProfile = {
+        ...selectedProfile!,
+        bookmarks: newBookmarks,
+      };
+      dispatch(setSelectedProfile(updatedProfile));
+    } catch (error) {
+      console.error("Error al reordenar bookmarks:", error);
+      alert("Error al reordenar bookmarks");
+      await refreshProfile();
+    }
+  };
 
   // ✅ Eliminar un bookmark
   const handleDeleteBookmark = async (id: number) => {
@@ -45,7 +98,7 @@ export const BookMarks = () => {
     setIsEditModalOpen(true);
   };
 
-  // ✅ Refrescar el perfil para obtener datos actualizados
+  // ✅ Refrescar el perfil
   const refreshProfile = async () => {
     setIsRefreshing(true);
     try {
@@ -71,12 +124,13 @@ export const BookMarks = () => {
     setIsEditMode(!isEditMode);
   };
 
-  // ✅ Si está refrescando, mostrar un loading sutil
-  if (isRefreshing) {
+  if (isRefreshing || isReordering) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[200px]">
         <CircularProgress size={32} className="text-primary" />
-        <p className="text-sm text-gray-400 mt-3">Cargando bookmarks...</p>
+        <p className="text-sm text-gray-400 mt-3">
+          {isReordering ? "Guardando orden..." : "Cargando bookmarks..."}
+        </p>
       </div>
     );
   }
@@ -127,7 +181,6 @@ export const BookMarks = () => {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          {/* ✅ Botón de modo edición */}
           <button
             onClick={toggleEditMode}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors ${
@@ -137,7 +190,10 @@ export const BookMarks = () => {
             }`}
           >
             <EditIcon className="w-4 h-4" />
-            Editar panel
+            {isEditMode ? "Desactivar edición" : "Editar panel"}
+            {isEditMode && (
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+            )}
           </button>
 
           <button
@@ -152,7 +208,7 @@ export const BookMarks = () => {
 
       {/* Grid de bookmarks */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {bookmarks.map((bookmark: Bookmark) => (
+        {bookmarks.map((bookmark: Bookmark, index: number) => (
           <div
             key={bookmark.id}
             className={`group relative flex flex-col items-center p-3 bg-neutral/30 rounded-lg border transition-all duration-200 ${
@@ -167,6 +223,26 @@ export const BookMarks = () => {
                 isEditMode ? "opacity-100" : "opacity-0 pointer-events-none"
               }`}
             >
+              {/* Botón de mover arriba */}
+              <button
+                onClick={() => handleMoveUp(index)}
+                disabled={index === 0}
+                className="w-6 h-6 flex items-center justify-center bg-gray-500 hover:bg-gray-600 rounded-full text-white text-xs transition-all duration-200 shadow-lg disabled:opacity-30 disabled:cursor-not-allowed"
+                title="Mover arriba"
+              >
+                <ArrowUpwardIcon className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Botón de mover abajo */}
+              <button
+                onClick={() => handleMoveDown(index)}
+                disabled={index === bookmarks.length - 1}
+                className="w-6 h-6 flex items-center justify-center bg-gray-500 hover:bg-gray-600 rounded-full text-white text-xs transition-all duration-200 shadow-lg disabled:opacity-30 disabled:cursor-not-allowed"
+                title="Mover abajo"
+              >
+                <ArrowDownwardIcon className="w-3.5 h-3.5" />
+              </button>
+
               {/* Botón de editar */}
               <button
                 onClick={() => handleEditBookmark(bookmark)}
@@ -191,47 +267,92 @@ export const BookMarks = () => {
               </button>
             </div>
 
-            <a
-              href={bookmark.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center w-full"
-            >
-              <div className="w-10 h-10 mb-1.5 flex items-center justify-center">
-                {bookmark.imagen ? (
-                  <img
-                    src={bookmark.imagen}
-                    alt={bookmark.title}
-                    className="w-8 h-8 rounded-lg object-contain"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                      const parent = (e.target as HTMLImageElement)
-                        .parentElement;
-                      if (parent) {
-                        const placeholder = document.createElement("span");
-                        placeholder.className = "text-2xl";
-                        placeholder.textContent = "🔗";
-                        parent.appendChild(placeholder);
-                      }
-                    }}
-                  />
-                ) : (
-                  <span className="text-2xl">🔗</span>
-                )}
+            {/* ✅ Link del bookmark - deshabilitado en modo edición */}
+            {isEditMode ? (
+              // ✅ En modo edición: solo texto, sin link
+              <div className="flex flex-col items-center w-full cursor-default">
+                <div className="w-10 h-10 mb-1.5 flex items-center justify-center">
+                  {bookmark.imagen ? (
+                    <img
+                      src={bookmark.imagen}
+                      alt={bookmark.title}
+                      className="w-8 h-8 rounded-lg object-contain opacity-75"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                        const parent = (e.target as HTMLImageElement)
+                          .parentElement;
+                        if (parent) {
+                          const placeholder = document.createElement("span");
+                          placeholder.className = "text-2xl";
+                          placeholder.textContent = "🔗";
+                          parent.appendChild(placeholder);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <span className="text-2xl">🔗</span>
+                  )}
+                </div>
+
+                <p className="text-xs font-medium text-white text-center truncate w-full opacity-75">
+                  {bookmark.title}
+                </p>
+
+                <p className="text-[10px] text-gray-500 truncate w-full text-center">
+                  {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
+                </p>
+
+                {/* ✅ Indicador de modo edición */}
+                <span className="text-[8px] text-primary mt-1">
+                  🔒 editando
+                </span>
               </div>
+            ) : (
+              // ✅ Modo normal: link clickeable
+              <a
+                href={bookmark.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center w-full"
+              >
+                <div className="w-10 h-10 mb-1.5 flex items-center justify-center">
+                  {bookmark.imagen ? (
+                    <img
+                      src={bookmark.imagen}
+                      alt={bookmark.title}
+                      className="w-8 h-8 rounded-lg object-contain"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                        const parent = (e.target as HTMLImageElement)
+                          .parentElement;
+                        if (parent) {
+                          const placeholder = document.createElement("span");
+                          placeholder.className = "text-2xl";
+                          placeholder.textContent = "🔗";
+                          parent.appendChild(placeholder);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <span className="text-2xl">🔗</span>
+                  )}
+                </div>
 
-              <p className="text-xs font-medium text-white group-hover:text-primary transition-colors text-center truncate w-full">
-                {bookmark.title}
-              </p>
+                <p className="text-xs font-medium text-white group-hover:text-primary transition-colors text-center truncate w-full">
+                  {bookmark.title}
+                </p>
 
-              <p className="text-[10px] text-gray-500 truncate w-full text-center">
-                {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
-              </p>
-            </a>
+                <p className="text-[10px] text-gray-500 truncate w-full text-center">
+                  {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
+                </p>
+              </a>
+            )}
 
-            {/* ✅ Indicador visual de que el modo edición está activo */}
+            {/* ✅ Indicador de posición en modo edición */}
             {isEditMode && (
-              <div className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <div className="absolute -bottom-1 -left-1 text-[8px] text-gray-500">
+                #{index + 1}
+              </div>
             )}
           </div>
         ))}

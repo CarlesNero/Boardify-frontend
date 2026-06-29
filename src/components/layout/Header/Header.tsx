@@ -1,7 +1,6 @@
 // src/components/layout/Header/Header.tsx
 import { useState, useRef, useEffect } from "react";
 import TerminalIcon from "@mui/icons-material/Terminal";
-import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -33,9 +32,8 @@ export const Header = () => {
   const [isDeletingProfile, setIsDeletingProfile] = useState<number | null>(
     null,
   );
-  // ❌ Eliminado: const [actionMenuProfile, setActionMenuProfile] = useState<number | null>(null);
+
   const menuRef = useRef<HTMLDivElement>(null);
-  // ❌ Eliminado: const actionMenuRef = useRef<HTMLDivElement>(null);
 
   // Cerrar menú al hacer clic fuera
   useEffect(() => {
@@ -168,31 +166,27 @@ export const Header = () => {
         <nav className="hidden md:flex">
           <ul className="flex space-x-4">
             {profiles.map((profile) => (
-              <li key={profile.id}>
-                <button
-                  onClick={() => handleSelectProfile(profile)}
-                  className={`nav-link text-sm transition-all duration-200 ${
-                    selectedProfile?.id === profile.id
-                      ? "text-primary font-semibold"
-                      : "text-gray-300 hover:text-white"
-                  } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
-                  disabled={loadingProfileId !== null}
-                >
-                  {profile.name}
-                </button>
-              </li>
+              <Link key={profile.id} to={"/"}>
+                <li key={profile.id}>
+                  <button
+                    onClick={() => handleSelectProfile(profile)}
+                    className={`nav-link text-sm transition-all duration-200 ${
+                      selectedProfile?.id === profile.id
+                        ? "text-primary font-semibold"
+                        : "text-gray-300 hover:text-white"
+                    } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
+                    disabled={loadingProfileId !== null}
+                  >
+                    {profile.name}
+                  </button>
+                </li>
+              </Link>
             ))}
           </ul>
         </nav>
       </div>
 
       <div className="flex items-center gap-4">
-        <Link to="/login" className="nav-link">
-          <Button theme="outline" form="circle" size="xs">
-            <CompareArrowsIcon />
-          </Button>
-        </Link>
-
         {/* Menú de usuario */}
         <div className="relative" ref={menuRef}>
           <div
