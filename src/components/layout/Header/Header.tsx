@@ -9,6 +9,7 @@ import CheckIcon from "@mui/icons-material/Check";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { Button } from "../../common";
 import { Link, useNavigate } from "react-router-dom";
 import { AppRoutes, routePaths } from "@/config/router/routePaths";
@@ -33,13 +34,23 @@ export const Header = () => {
   const [isDeletingProfile, setIsDeletingProfile] = useState<number | null>(
     null,
   );
+  const [actionMenuProfile, setActionMenuProfile] = useState<number | null>(
+    null,
+  );
   const menuRef = useRef<HTMLDivElement>(null);
+  const actionMenuRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar menú al hacer clic fuera
+  // Cerrar menús al hacer clic fuera
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
+      }
+      if (
+        actionMenuRef.current &&
+        !actionMenuRef.current.contains(event.target as Node)
+      ) {
+        setActionMenuProfile(null);
       }
     };
 
@@ -94,15 +105,16 @@ export const Header = () => {
     setEditingProfile(profile);
     setIsEditProfileModalOpen(true);
     setIsMenuOpen(false);
+    setActionMenuProfile(null);
   };
 
   // ✅ Eliminar un perfil
   const handleDeleteProfile = async (profile: Profile) => {
-    // No permitir eliminar el perfil que está en uso
     if (selectedProfile?.id === profile.id) {
       alert(
         "No puedes eliminar el perfil que está activo. Cambia a otro perfil primero.",
       );
+      setActionMenuProfile(null);
       return;
     }
 
@@ -111,6 +123,7 @@ export const Header = () => {
         `¿Estás seguro de que quieres eliminar el perfil "${profile.name}"? Esto también eliminará todos sus bookmarks.`,
       )
     ) {
+      setActionMenuProfile(null);
       return;
     }
 
@@ -119,7 +132,6 @@ export const Header = () => {
       await profileService.deleteProfile(profile.id);
       await refreshProfiles();
 
-      // Si el perfil eliminado era el seleccionado, seleccionar el primero disponible
       const updatedUser = await authService.refreshProfile();
       if (updatedUser.profiles && updatedUser.profiles.length > 0) {
         dispatch(setSelectedProfile(updatedUser.profiles[0]));
@@ -129,6 +141,7 @@ export const Header = () => {
       alert("Error al eliminar el perfil");
     } finally {
       setIsDeletingProfile(null);
+      setActionMenuProfile(null);
     }
   };
 
@@ -138,7 +151,6 @@ export const Header = () => {
       const updatedUser = await authService.refreshProfile();
       dispatch(setUser(updatedUser));
 
-      // Si el perfil seleccionado ya no existe, seleccionar el primero
       if (updatedUser.profiles && updatedUser.profiles.length > 0) {
         const stillExists = updatedUser.profiles.some(
           (p) => p.id === selectedProfile?.id,
@@ -165,8 +177,8 @@ export const Header = () => {
         </div>
         <div className="w-0.5 h-4 bg-gray-600" />
 
-        {/* NAV con perfiles */}
-        <nav>
+        {/* NAV con perfiles - visible en desktop */}
+        <nav className="hidden md:flex">
           <ul className="flex space-x-4">
             {profiles.map((profile) => (
               <li key={profile.id}>
@@ -231,12 +243,6 @@ export const Header = () => {
                       <p className="text-xs text-gray-400 truncate">
                         {user?.email}
                       </p>
-                      <p className="text-xs text-primary mt-1">
-                        Perfil activo:{" "}
-                        {selectedProfile?.name ||
-                          (profiles.length > 0 && profiles[0]?.name) ||
-                          "general"}
-                      </p>
                     </div>
 
                     {/* Lista de perfiles con opciones */}
@@ -265,8 +271,8 @@ export const Header = () => {
                               )}
                             </button>
 
-                            {/* ✅ Botones de editar y eliminar perfil */}
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            {/* ✅ Botones de acción - visibles siempre en móvil, hover en desktop */}
+                            <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                               <button
                                 onClick={() => handleEditProfile(profile)}
                                 className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
