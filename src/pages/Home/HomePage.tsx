@@ -1,7 +1,4 @@
-// src/pages/Home/HomePage.tsx
-import { Button } from "@/components/common";
 import { BookMarks } from "@/components/common/BookMarks/BookMark";
-import AddIcon from "@mui/icons-material/Add";
 import { useAppSelector } from "@/store/hooks";
 
 const HomePage = () => {
