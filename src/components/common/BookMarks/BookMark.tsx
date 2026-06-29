@@ -17,7 +17,7 @@ export const BookMarks = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingBookmark, setEditingBookmark] = useState<Bookmark | null>(null);
   const [isDeleting, setIsDeleting] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const bookmarks = selectedProfile?.bookmarks || [];
 
@@ -46,7 +46,7 @@ export const BookMarks = () => {
 
   // ✅ Refrescar el perfil para obtener datos actualizados
   const refreshProfile = async () => {
-    setIsLoading(true);
+    setIsRefreshing(true);
     try {
       const { authService } = await import("@/api/authService");
       const updatedUser = await authService.refreshProfile();
@@ -61,9 +61,19 @@ export const BookMarks = () => {
     } catch (error) {
       console.error("Error al refrescar perfil:", error);
     } finally {
-      setIsLoading(false);
+      setIsRefreshing(false);
     }
   };
+
+  // ✅ Si está refrescando, mostrar un loading sutil
+  if (isRefreshing) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full min-h-[200px]">
+        <CircularProgress size={32} className="text-primary" />
+        <p className="text-sm text-gray-400 mt-3">Cargando bookmarks...</p>
+      </div>
+    );
+  }
 
   if (!bookmarks || bookmarks.length === 0) {
     return (
