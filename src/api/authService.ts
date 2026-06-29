@@ -18,12 +18,12 @@ export const authService = {
     return response.data;
   },
 
+  // ✅ Asegurar que getProfile carga los bookmarks
   getProfile: async (): Promise<User> => {
     const response = await api.get<User>("/auth/me");
     return response.data;
   },
 
-  // ✅ Nuevo método para refrescar el perfil
   refreshProfile: async (): Promise<User> => {
     const response = await api.get<User>("/auth/me");
     return response.data;
@@ -33,6 +33,7 @@ export const authService = {
     localStorage.removeItem("access_token");
     localStorage.removeItem("user");
     localStorage.removeItem("selectedProfile");
+    localStorage.removeItem("selectedProfileId");
     return { success: true };
   },
 };
