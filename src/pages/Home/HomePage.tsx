@@ -56,16 +56,6 @@ const HomePage = () => {
           <BookMarks />
         </div>
       </main>
-
-      {/* ✅ Botón flotante para agregar bookmark */}
-      <Button
-        theme="active"
-        form="circle"
-        size="md"
-        className="absolute bottom-10 right-10 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-shadow"
-      >
-        <AddIcon />
-      </Button>
     </>
   );
 };
