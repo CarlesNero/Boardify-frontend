@@ -9,7 +9,7 @@ import CheckIcon from "@mui/icons-material/Check";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+// ❌ Eliminado: import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { Button } from "../../common";
 import { Link, useNavigate } from "react-router-dom";
 import { AppRoutes, routePaths } from "@/config/router/routePaths";
@@ -34,23 +34,15 @@ export const Header = () => {
   const [isDeletingProfile, setIsDeletingProfile] = useState<number | null>(
     null,
   );
-  const [actionMenuProfile, setActionMenuProfile] = useState<number | null>(
-    null,
-  );
+  // ❌ Eliminado: const [actionMenuProfile, setActionMenuProfile] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const actionMenuRef = useRef<HTMLDivElement>(null);
+  // ❌ Eliminado: const actionMenuRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar menús al hacer clic fuera
+  // Cerrar menú al hacer clic fuera
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
-      }
-      if (
-        actionMenuRef.current &&
-        !actionMenuRef.current.contains(event.target as Node)
-      ) {
-        setActionMenuProfile(null);
       }
     };
 
@@ -105,7 +97,6 @@ export const Header = () => {
     setEditingProfile(profile);
     setIsEditProfileModalOpen(true);
     setIsMenuOpen(false);
-    setActionMenuProfile(null);
   };
 
   // ✅ Eliminar un perfil
@@ -114,7 +105,6 @@ export const Header = () => {
       alert(
         "No puedes eliminar el perfil que está activo. Cambia a otro perfil primero.",
       );
-      setActionMenuProfile(null);
       return;
     }
 
@@ -123,7 +113,6 @@ export const Header = () => {
         `¿Estás seguro de que quieres eliminar el perfil "${profile.name}"? Esto también eliminará todos sus bookmarks.`,
       )
     ) {
-      setActionMenuProfile(null);
       return;
     }
 
@@ -141,7 +130,6 @@ export const Header = () => {
       alert("Error al eliminar el perfil");
     } finally {
       setIsDeletingProfile(null);
-      setActionMenuProfile(null);
     }
   };
 
