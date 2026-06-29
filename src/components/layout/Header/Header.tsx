@@ -6,6 +6,9 @@ import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
 import SettingsIcon from "@mui/icons-material/Settings";
 import CheckIcon from "@mui/icons-material/Check";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "../../common";
 import { Link, useNavigate } from "react-router-dom";
 import { AppRoutes, routePaths } from "@/config/router/routePaths";
@@ -13,6 +16,8 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, setSelectedProfile, setUser } from "@/store/slices/authSlice";
 import type { Profile } from "@/types";
 import authService from "@/api/authService";
+import { profileService } from "@/api/profileService";
+import { ProfileModal, EditProfileModal } from "@/components/common";
 
 export const Header = () => {
   const navigate = useNavigate();
@@ -21,7 +26,13 @@ export const Header = () => {
     (state) => state.auth,
   );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
+  const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [loadingProfileId, setLoadingProfileId] = useState<number | null>(null);
+  const [isDeletingProfile, setIsDeletingProfile] = useState<number | null>(
+    null,
+  );
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Cerrar menú al hacer clic fuera
@@ -48,12 +59,9 @@ export const Header = () => {
     setIsMenuOpen(!isMenuOpen);
   };
 
-  // ✅ Función para seleccionar un perfil con loading sutil
+  // ✅ Seleccionar un perfil
   const handleSelectProfile = async (profile: Profile) => {
-    // Si ya está cargando este perfil, ignorar
     if (loadingProfileId === profile.id) return;
-
-    // Si es el mismo perfil, no hacer nada
     if (selectedProfile?.id === profile.id) {
       setIsMenuOpen(false);
       return;
@@ -62,16 +70,10 @@ export const Header = () => {
     setLoadingProfileId(profile.id);
 
     try {
-      // ✅ 1. Actualizar visualmente el perfil seleccionado (optimista)
       dispatch(setSelectedProfile(profile));
-
-      // ✅ 2. Recargar los datos en segundo plano
       const updatedUser = await authService.refreshProfile();
-
-      // ✅ 3. Actualizar el estado con los nuevos datos
       dispatch(setUser(updatedUser));
 
-      // ✅ 4. Asegurar que el perfil seleccionado sigue siendo el mismo
       const updatedProfile = updatedUser.profiles?.find(
         (p) => p.id === profile.id,
       );
@@ -84,6 +86,69 @@ export const Header = () => {
       console.error("Error al recargar perfiles:", error);
     } finally {
       setLoadingProfileId(null);
+    }
+  };
+
+  // ✅ Abrir modal para editar perfil
+  const handleEditProfile = (profile: Profile) => {
+    setEditingProfile(profile);
+    setIsEditProfileModalOpen(true);
+    setIsMenuOpen(false);
+  };
+
+  // ✅ Eliminar un perfil
+  const handleDeleteProfile = async (profile: Profile) => {
+    // No permitir eliminar el perfil que está en uso
+    if (selectedProfile?.id === profile.id) {
+      alert(
+        "No puedes eliminar el perfil que está activo. Cambia a otro perfil primero.",
+      );
+      return;
+    }
+
+    if (
+      !confirm(
+        `¿Estás seguro de que quieres eliminar el perfil "${profile.name}"? Esto también eliminará todos sus bookmarks.`,
+      )
+    ) {
+      return;
+    }
+
+    setIsDeletingProfile(profile.id);
+    try {
+      await profileService.deleteProfile(profile.id);
+      await refreshProfiles();
+
+      // Si el perfil eliminado era el seleccionado, seleccionar el primero disponible
+      const updatedUser = await authService.refreshProfile();
+      if (updatedUser.profiles && updatedUser.profiles.length > 0) {
+        dispatch(setSelectedProfile(updatedUser.profiles[0]));
+      }
+    } catch (error) {
+      console.error("Error al eliminar perfil:", error);
+      alert("Error al eliminar el perfil");
+    } finally {
+      setIsDeletingProfile(null);
+    }
+  };
+
+  // ✅ Refrescar perfiles después de crear/editar/eliminar
+  const refreshProfiles = async () => {
+    try {
+      const updatedUser = await authService.refreshProfile();
+      dispatch(setUser(updatedUser));
+
+      // Si el perfil seleccionado ya no existe, seleccionar el primero
+      if (updatedUser.profiles && updatedUser.profiles.length > 0) {
+        const stillExists = updatedUser.profiles.some(
+          (p) => p.id === selectedProfile?.id,
+        );
+        if (!stillExists) {
+          dispatch(setSelectedProfile(updatedUser.profiles[0]));
+        }
+      }
+    } catch (error) {
+      console.error("Error al refrescar perfiles:", error);
     }
   };
 
@@ -100,7 +165,7 @@ export const Header = () => {
         </div>
         <div className="w-0.5 h-4 bg-gray-600" />
 
-        {/* ✅ NAV con perfiles */}
+        {/* NAV con perfiles */}
         <nav>
           <ul className="flex space-x-4">
             {profiles.map((profile) => (
@@ -155,10 +220,11 @@ export const Header = () => {
                 onClick={() => setIsMenuOpen(false)}
               />
 
-              <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg py-1 z-20 border border-gray-700">
+              <div className="absolute right-0 mt-2 w-64 bg-gray-800 rounded-lg shadow-lg py-1 z-20 border border-gray-700 max-h-[80vh] overflow-y-auto">
                 {isAuthenticated ? (
                   <>
-                    <div className="px-4 py-2 border-b border-gray-700">
+                    {/* Info del usuario */}
+                    <div className="px-4 py-2 border-b border-gray-700 sticky top-0 bg-gray-800">
                       <p className="text-sm font-medium text-white">
                         {user?.user || user?.email}
                       </p>
@@ -173,39 +239,75 @@ export const Header = () => {
                       </p>
                     </div>
 
-                    {profiles.length > 1 && (
+                    {/* Lista de perfiles con opciones */}
+                    {profiles.length > 0 && (
                       <>
                         <div className="px-4 py-1 text-xs text-gray-500 border-b border-gray-700">
-                          Cambiar perfil
+                          Mis perfiles
                         </div>
                         {profiles.map((profile) => (
-                          <button
+                          <div
                             key={profile.id}
-                            onClick={() => {
-                              handleSelectProfile(profile);
-                            }}
-                            className={`flex items-center justify-between w-full px-4 py-2 text-sm transition-colors ${
-                              selectedProfile?.id === profile.id
-                                ? "text-primary font-semibold bg-primary/5"
-                                : "text-gray-300 hover:bg-gray-700 hover:text-white"
-                            } ${loadingProfileId === profile.id ? "opacity-50" : ""}`}
-                            disabled={loadingProfileId !== null}
+                            className="flex items-center justify-between w-full px-4 py-2 hover:bg-gray-700 transition-colors group"
                           >
-                            <span>{profile.name}</span>
-                            <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleSelectProfile(profile)}
+                              className={`flex-1 text-left text-sm transition-colors ${
+                                selectedProfile?.id === profile.id
+                                  ? "text-primary font-semibold"
+                                  : "text-gray-300 hover:text-white"
+                              } ${loadingProfileId === profile.id ? "opacity-50" : ""}`}
+                              disabled={loadingProfileId !== null}
+                            >
+                              {profile.name}
                               {selectedProfile?.id === profile.id && (
-                                <CheckIcon className="w-4 h-4 text-primary" />
+                                <CheckIcon className="w-4 h-4 text-primary inline ml-2" />
                               )}
-                              {loadingProfileId === profile.id && (
-                                <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                              )}
+                            </button>
+
+                            {/* ✅ Botones de editar y eliminar perfil */}
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button
+                                onClick={() => handleEditProfile(profile)}
+                                className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
+                                title="Editar perfil"
+                              >
+                                <EditIcon className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteProfile(profile)}
+                                disabled={isDeletingProfile === profile.id}
+                                className="p-1 text-gray-400 hover:text-red-400 rounded transition-colors disabled:opacity-50"
+                                title="Eliminar perfil"
+                              >
+                                {isDeletingProfile === profile.id ? (
+                                  <span className="w-3.5 h-3.5 border-2 border-red-400 border-t-transparent rounded-full animate-spin inline-block" />
+                                ) : (
+                                  <DeleteIcon className="w-3.5 h-3.5" />
+                                )}
+                              </button>
                             </div>
-                          </button>
+                          </div>
                         ))}
                         <hr className="border-gray-700" />
                       </>
                     )}
 
+                    {/* ✅ Opción para crear nuevo perfil */}
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsProfileModalOpen(true);
+                      }}
+                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-primary hover:bg-primary/10 transition-colors"
+                    >
+                      <AddIcon className="w-4 h-4" />
+                      Crear nuevo perfil
+                    </button>
+
+                    <hr className="border-gray-700" />
+
+                    {/* Configuración */}
                     <Link
                       to="/profile"
                       className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
@@ -217,6 +319,7 @@ export const Header = () => {
 
                     <hr className="border-gray-700" />
 
+                    {/* Logout */}
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -253,6 +356,24 @@ export const Header = () => {
           )}
         </div>
       </div>
+
+      {/* ✅ Modal para crear perfil */}
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        onSuccess={refreshProfiles}
+      />
+
+      {/* ✅ Modal para editar perfil */}
+      <EditProfileModal
+        isOpen={isEditProfileModalOpen}
+        onClose={() => {
+          setIsEditProfileModalOpen(false);
+          setEditingProfile(null);
+        }}
+        onSuccess={refreshProfiles}
+        profile={editingProfile}
+      />
     </header>
   );
 };
