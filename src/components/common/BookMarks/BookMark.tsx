@@ -137,7 +137,7 @@ export const BookMarks = () => {
             }`}
           >
             <EditIcon className="w-4 h-4" />
-            {isEditMode ? "Desactivar edición" : "Editar panel"}
+            Editar panel
           </button>
 
           <button
