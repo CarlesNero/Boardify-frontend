@@ -1,9 +1,9 @@
 // src/pages/Login/LoginPage.tsx
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useLoginMutation } from "@/api/authApi";
+import { useLoginMutation, useGetProfileQuery } from "@/api/authApi";
 import { useAppDispatch } from "@/store/hooks";
-import { setUser } from "@/store/slices/authSlice";
+import { setCredentials } from "@/store/slices/authSlice"; // ✅ Usar setCredentials
 import { routePaths, AppRoutes } from "@/config/router/routePaths";
 import TerminalIcon from "@mui/icons-material/Terminal";
 
@@ -15,21 +15,34 @@ const LoginPage = () => {
   const dispatch = useAppDispatch();
   const [login, { isLoading }] = useLoginMutation();
 
+  // ✅ Hook para obtener el perfil
+  const { refetch: refetchProfile } = useGetProfileQuery(undefined, {
+    skip: true,
+  });
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
 
     try {
+      // 1. Hacer login
       const result = await login({ email, password }).unwrap();
 
       if (result.access_token) {
-        const userResponse = await fetch("http://localhost:3000/auth/me", {
-          headers: {
-            Authorization: `Bearer ${result.access_token}`,
-          },
-        });
-        const userData = await userResponse.json();
-        dispatch(setUser(userData));
+        // 2. Obtener el perfil
+        const { data: userData } = await refetchProfile();
+
+        if (userData) {
+          // 3. Guardar token y usuario juntos usando setCredentials
+          dispatch(
+            setCredentials({
+              token: result.access_token,
+              user: userData,
+            }),
+          );
+        }
+
+        // 4. Redirigir al home
         navigate(routePaths[AppRoutes.HOME]);
       }
     } catch (err: any) {

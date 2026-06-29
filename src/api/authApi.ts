@@ -1,5 +1,5 @@
 // src/api/authApi.ts
-import env from "@/config/env/env";
+import { env } from "@/config/env/env";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 const API_URL = env.apiUrl;
@@ -8,7 +8,6 @@ const baseQuery = fetchBaseQuery({
   baseUrl: API_URL,
   credentials: "include",
   prepareHeaders: (headers, { getState }) => {
-    // ✅ Usar getState sin tipado para evitar dependencia circular
     const state = getState() as { auth: { token: string | null } };
     const token = state.auth.token;
 
@@ -68,6 +67,7 @@ export const authApi = createApi({
   }),
 });
 
+// ✅ Exportar los hooks correctamente
 export const {
   useLoginMutation,
   useRegisterMutation,
