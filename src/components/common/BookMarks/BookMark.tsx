@@ -136,8 +136,8 @@ export const BookMarks = () => {
             key={bookmark.id}
             className="group relative flex flex-col items-center p-3 bg-neutral/30 rounded-lg border border-primary-transparent hover:border-primary hover:bg-primary-transparent transition-all duration-200 hover:scale-105"
           >
-            {/* ✅ Botones de acción (aparecen al hacer hover) */}
-            <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200">
+            {/* ✅ Botones de acción - siempre visibles en móvil, hover en desktop */}
+            <div className="absolute -top-2 -right-2 flex gap-1 md:opacity-0 md:group-hover:opacity-100 transition-all duration-200">
               {/* Botón de editar */}
               <button
                 onClick={() => handleEditBookmark(bookmark)}
