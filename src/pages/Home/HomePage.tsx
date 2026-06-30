@@ -7,17 +7,10 @@ const HomePage = () => {
   return (
     <>
       {/* pc & mobile */}
-      <main className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-[1fr_2fr_1fr] gap-4 md:hidden lg:grid">
+      <main className="max-w-7xl mx-auto px-4 py-6 grid-cols-1 lg:grid-cols-[1fr_2fr_1fr] gap-4 hidden lg:grid">
         <div className={gridClasses}>
-          {/*           <h3 className="text-sm font-medium text-gray-400 mb-2">
-            Perfil activo
-          </h3>
-          <p className="text-primary font-semibold">
-            {selectedProfile?.name || "general"}
-          </p>
-          <p className="text-xs text-gray-500 mt-1">
-            {selectedProfile?.bookmarks?.length || 0} bookmarks
-          </p> */}
+          <h3 className="text-sm font-medium text-gray-400 mb-2">Widgets</h3>
+          <p className="text-gray-500 text-sm">Próximamente...</p>
         </div>
 
         <div className={gridClasses}>
@@ -31,23 +24,19 @@ const HomePage = () => {
       </main>
 
       {/* tablet */}
-      <main className="max-w-7xl mx-auto px-4 py-6 grid-cols-[1fr_2fr] gap-4 md:display-none hidden md:grid lg:hidden">
-        <div className="flex flex-col gap-4">
+      <main className="max-w-7xl mx-auto px-4 grid grid-cols-1 py-6 md:grid-cols-[1fr_2fr] gap-4  lg:hidden">
+        <div className={gridClasses + " md:order-2"}>
+          <BookMarks />
+        </div>
+        <div className="flex flex-col gap-4 md:order-1">
           <div className={gridClasses}>
-            {/* <h3 className="text-sm font-medium text-gray-400 mb-2">
-              Perfil activo
-            </h3>
-            <p className="text-primary font-semibold">
-              {selectedProfile?.name || "general"}
-            </p> */}
+            <h3 className="text-sm font-medium text-gray-400 mb-2">Widgets</h3>
+            <p className="text-gray-500 text-sm">Próximamente...</p>
           </div>
           <div className={gridClasses}>
             <h3 className="text-sm font-medium text-gray-400 mb-2">Widgets</h3>
             <p className="text-gray-500 text-sm">Próximamente...</p>
           </div>
-        </div>
-        <div className={gridClasses}>
-          <BookMarks />
         </div>
       </main>
     </>
