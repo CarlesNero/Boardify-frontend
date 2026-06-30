@@ -1,5 +1,5 @@
 // src/components/common/BookMarks/BookMark.tsx
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { setSelectedProfile } from "@/store/slices/authSlice";
 import { bookmarkService } from "@/api/profileService";
@@ -23,7 +23,12 @@ export const BookMarks = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
 
-  const bookmarks = selectedProfile?.bookmarks || [];
+  // ✅ Ordenar los bookmarks por posición al mostrarlos
+  const bookmarks = useMemo(() => {
+    const items = selectedProfile?.bookmarks || [];
+    // Ordenar por posición (ascendente)
+    return [...items].sort((a, b) => (a.position || 0) - (b.position || 0));
+  }, [selectedProfile?.bookmarks]);
 
   // ✅ Mover bookmark hacia arriba
   const handleMoveUp = async (index: number) => {
@@ -57,20 +62,27 @@ export const BookMarks = () => {
     }
   };
 
-  // ✅ Guardar el orden de los bookmarks
+  // ✅ Guardar el orden de los bookmarks - MEJORADO
   const saveBookmarkOrder = async (newBookmarks: Bookmark[]) => {
     try {
       const bookmarkIds = newBookmarks.map((b) => b.id);
-      await bookmarkService.reorderBookmarks(selectedProfile!.id, bookmarkIds);
 
+      // 1. Actualizar visualmente primero (optimista)
       const updatedProfile = {
         ...selectedProfile!,
         bookmarks: newBookmarks,
       };
       dispatch(setSelectedProfile(updatedProfile));
+
+      // 2. Enviar al backend
+      await bookmarkService.reorderBookmarks(selectedProfile!.id, bookmarkIds);
+
+      // 3. Refrescar para asegurar que los datos están sincronizados
+      await refreshProfile();
     } catch (error) {
       console.error("Error al reordenar bookmarks:", error);
       alert("Error al reordenar bookmarks");
+      // Revertir al estado anterior
       await refreshProfile();
     }
   };
@@ -190,7 +202,7 @@ export const BookMarks = () => {
             }`}
           >
             <EditIcon className="w-4 h-4" />
-            Editar panel
+            {isEditMode ? "Desactivar edición" : "Editar panel"}
             {isEditMode && (
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
             )}

@@ -1,5 +1,5 @@
 // src/pages/Profile/ProfilePage.tsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { setUser, setSelectedProfile } from "@/store/slices/authSlice";
 import { profileService, configProfile } from "@/api/profileService";
@@ -19,8 +19,20 @@ const ProfilePage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [editingProfileId, setEditingProfileId] = useState<number | null>(null);
   const [editingProfileName, setEditingProfileName] = useState("");
+  const [localProfiles, setLocalProfiles] = useState<any[]>([]);
 
-  const profiles = user?.profiles || [];
+  // ✅ Sincronizar perfiles locales con el usuario
+  useEffect(() => {
+    if (user?.profiles) {
+      const sorted = [...user.profiles].sort(
+        (a, b) => (a.position || 0) - (b.position || 0),
+      );
+      setLocalProfiles(sorted);
+    }
+  }, [user?.profiles]);
+
+  // ✅ Usar perfiles locales para el renderizado
+  const profiles = localProfiles;
 
   // ✅ Refrescar datos del usuario
   const refreshUser = async () => {
@@ -59,45 +71,70 @@ const ProfilePage = () => {
   };
 
   // ✅ Mover perfil hacia arriba
-  const handleMoveUp = async (index: number) => {
-    if (index === 0) return;
+  const handleMoveUp = async (profileId: number) => {
+    const currentIndex = profiles.findIndex((p) => p.id === profileId);
+    if (currentIndex === 0) return;
+
+    // ✅ Crear nuevo array con el orden actualizado
     const newProfiles = [...profiles];
-    [newProfiles[index], newProfiles[index - 1]] = [
-      newProfiles[index - 1],
-      newProfiles[index],
+    [newProfiles[currentIndex], newProfiles[currentIndex - 1]] = [
+      newProfiles[currentIndex - 1],
+      newProfiles[currentIndex],
     ];
-    await saveProfileOrder(newProfiles);
+
+    // ✅ Actualizar posiciones
+    const updatedProfiles = newProfiles.map((p, idx) => ({
+      ...p,
+      position: idx,
+    }));
+
+    // ✅ Guardar y actualizar UI
+    await saveProfileOrder(updatedProfiles);
   };
 
   // ✅ Mover perfil hacia abajo
-  const handleMoveDown = async (index: number) => {
-    if (index === profiles.length - 1) return;
+  const handleMoveDown = async (profileId: number) => {
+    const currentIndex = profiles.findIndex((p) => p.id === profileId);
+    if (currentIndex === profiles.length - 1) return;
+
+    // ✅ Crear nuevo array con el orden actualizado
     const newProfiles = [...profiles];
-    [newProfiles[index], newProfiles[index + 1]] = [
-      newProfiles[index + 1],
-      newProfiles[index],
+    [newProfiles[currentIndex], newProfiles[currentIndex + 1]] = [
+      newProfiles[currentIndex + 1],
+      newProfiles[currentIndex],
     ];
-    await saveProfileOrder(newProfiles);
+
+    // ✅ Actualizar posiciones
+    const updatedProfiles = newProfiles.map((p, idx) => ({
+      ...p,
+      position: idx,
+    }));
+
+    // ✅ Guardar y actualizar UI
+    await saveProfileOrder(updatedProfiles);
   };
 
   // ✅ Guardar orden de perfiles
   const saveProfileOrder = async (newProfiles: typeof profiles) => {
-    setIsLoading(true);
     try {
       const profileIds = newProfiles.map((p) => p.id);
-      await profileService.reorderProfiles(profileIds);
 
-      // Actualizar usuario con nuevo orden
+      // ✅ 1. Actualizar UI localmente
+      setLocalProfiles(newProfiles);
+
+      // ✅ 2. Actualizar estado de Redux
       if (user) {
         const updatedUser = { ...user, profiles: newProfiles };
         dispatch(setUser(updatedUser));
       }
+
+      // ✅ 3. Enviar al backend
+      await profileService.reorderProfiles(profileIds);
     } catch (error) {
       console.error("Error al reordenar perfiles:", error);
       alert("Error al reordenar perfiles");
+      // Revertir al estado anterior
       await refreshUser();
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -156,7 +193,7 @@ const ProfilePage = () => {
     <div className="max-w-4xl mx-auto p-6">
       <h1 className="text-2xl font-bold text-white mb-6">Configuración</h1>
 
-      {/* ✅ Configuración general */}
+      {/* Configuración general */}
       <div className="bg-neutral-light rounded-xl p-6 border border-primary-transparent mb-6">
         <h2 className="text-lg font-semibold text-white mb-4">
           Configuración general
@@ -212,7 +249,7 @@ const ProfilePage = () => {
         </div>
       </div>
 
-      {/* ✅ Gestión de perfiles */}
+      {/* Gestión de perfiles */}
       <div className="bg-neutral-light rounded-xl p-6 border border-primary-transparent">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-white">Mis perfiles</h2>
@@ -222,112 +259,121 @@ const ProfilePage = () => {
         </div>
 
         <div className="space-y-2">
-          {profiles.map((profile, index) => (
-            <div
-              key={profile.id}
-              className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-                selectedProfile?.id === profile.id
-                  ? "border-primary bg-primary/10"
-                  : "border-gray-700 hover:border-gray-600"
-              }`}
-            >
-              {/* Indicador de perfil activo */}
-              {selectedProfile?.id === profile.id && (
-                <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
-              )}
+          {profiles.map((profile) => {
+            const visualIndex = profiles.findIndex((p) => p.id === profile.id);
 
-              {/* Nombre del perfil */}
-              {editingProfileId === profile.id ? (
-                <input
-                  type="text"
-                  value={editingProfileName}
-                  onChange={(e) => setEditingProfileName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      handleEditProfile(profile.id, editingProfileName);
-                    }
-                    if (e.key === "Escape") {
-                      setEditingProfileId(null);
-                    }
-                  }}
-                  className="flex-1 px-3 py-1 bg-neutral/50 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-primary"
-                  autoFocus
-                />
-              ) : (
-                <span
-                  className={`flex-1 text-sm ${
-                    selectedProfile?.id === profile.id
-                      ? "text-primary font-medium"
-                      : "text-gray-300"
-                  }`}
-                >
-                  {profile.name}
-                </span>
-              )}
-
-              {/* Acciones */}
-              <div className="flex items-center gap-1">
-                {editingProfileId === profile.id ? (
-                  <>
-                    <button
-                      onClick={() =>
-                        handleEditProfile(profile.id, editingProfileName)
-                      }
-                      className="p-1 text-green-400 hover:bg-green-500/10 rounded transition-colors"
-                    >
-                      ✓
-                    </button>
-                    <button
-                      onClick={() => setEditingProfileId(null)}
-                      className="p-1 text-gray-400 hover:bg-gray-500/10 rounded transition-colors"
-                    >
-                      ✕
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => {
-                        setEditingProfileId(profile.id);
-                        setEditingProfileName(profile.name);
-                      }}
-                      className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
-                      title="Editar nombre"
-                    >
-                      <EditIcon className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => handleMoveUp(index)}
-                      disabled={index === 0}
-                      className="p-1 text-gray-400 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                      title="Mover arriba"
-                    >
-                      <ArrowUpwardIcon className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => handleMoveDown(index)}
-                      disabled={index === profiles.length - 1}
-                      className="p-1 text-gray-400 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                      title="Mover abajo"
-                    >
-                      <ArrowDownwardIcon className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => handleDeleteProfile(profile.id)}
-                      disabled={selectedProfile?.id === profile.id}
-                      className="p-1 text-gray-400 hover:text-red-400 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                      title="Eliminar perfil"
-                    >
-                      <DeleteIcon className="w-4 h-4" />
-                    </button>
-                  </>
+            return (
+              <div
+                key={profile.id}
+                className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
+                  selectedProfile?.id === profile.id
+                    ? "border-primary bg-primary/10"
+                    : "border-gray-700 hover:border-gray-600"
+                }`}
+              >
+                {/* Indicador de perfil activo */}
+                {selectedProfile?.id === profile.id && (
+                  <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
                 )}
+
+                {/* Mostrar posición */}
+                <span className="text-xs text-gray-500 w-6 text-right">
+                  #{visualIndex + 1}
+                </span>
+
+                {/* Nombre del perfil */}
+                {editingProfileId === profile.id ? (
+                  <input
+                    type="text"
+                    value={editingProfileName}
+                    onChange={(e) => setEditingProfileName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        handleEditProfile(profile.id, editingProfileName);
+                      }
+                      if (e.key === "Escape") {
+                        setEditingProfileId(null);
+                      }
+                    }}
+                    className="flex-1 px-3 py-1 bg-neutral/50 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                    autoFocus
+                  />
+                ) : (
+                  <span
+                    className={`flex-1 text-sm ${
+                      selectedProfile?.id === profile.id
+                        ? "text-primary font-medium"
+                        : "text-gray-300"
+                    }`}
+                  >
+                    {profile.name}
+                  </span>
+                )}
+
+                {/* Acciones */}
+                <div className="flex items-center gap-1">
+                  {editingProfileId === profile.id ? (
+                    <>
+                      <button
+                        onClick={() =>
+                          handleEditProfile(profile.id, editingProfileName)
+                        }
+                        className="p-1 text-green-400 hover:bg-green-500/10 rounded transition-colors"
+                      >
+                        ✓
+                      </button>
+                      <button
+                        onClick={() => setEditingProfileId(null)}
+                        className="p-1 text-gray-400 hover:bg-gray-500/10 rounded transition-colors"
+                      >
+                        ✕
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => {
+                          setEditingProfileId(profile.id);
+                          setEditingProfileName(profile.name);
+                        }}
+                        className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
+                        title="Editar nombre"
+                      >
+                        <EditIcon className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleMoveUp(profile.id)}
+                        disabled={visualIndex === 0}
+                        className="p-1 text-gray-400 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        title="Mover arriba"
+                      >
+                        <ArrowUpwardIcon className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleMoveDown(profile.id)}
+                        disabled={visualIndex === profiles.length - 1}
+                        className="p-1 text-gray-400 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        title="Mover abajo"
+                      >
+                        <ArrowDownwardIcon className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleDeleteProfile(profile.id)}
+                        disabled={selectedProfile?.id === profile.id}
+                        className="p-1 text-gray-400 hover:text-red-400 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        title="Eliminar perfil"
+                      >
+                        <DeleteIcon className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
           {profiles.length === 0 && (
             <div className="text-center text-gray-400 py-4">

@@ -12,7 +12,7 @@ const HomePage = () => {
       {/* pc & mobile */}
       <main className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-[1fr_2fr_1fr] gap-4 md:hidden lg:grid">
         <div className={gridClasses}>
-          <h3 className="text-sm font-medium text-gray-400 mb-2">
+          {/*           <h3 className="text-sm font-medium text-gray-400 mb-2">
             Perfil activo
           </h3>
           <p className="text-primary font-semibold">
@@ -20,7 +20,7 @@ const HomePage = () => {
           </p>
           <p className="text-xs text-gray-500 mt-1">
             {selectedProfile?.bookmarks?.length || 0} bookmarks
-          </p>
+          </p> */}
         </div>
 
         <div className={gridClasses}>
@@ -37,12 +37,12 @@ const HomePage = () => {
       <main className="max-w-7xl mx-auto px-4 py-6 grid-cols-[1fr_2fr] gap-4 md:display-none hidden md:grid lg:hidden">
         <div className="flex flex-col gap-4">
           <div className={gridClasses}>
-            <h3 className="text-sm font-medium text-gray-400 mb-2">
+            {/* <h3 className="text-sm font-medium text-gray-400 mb-2">
               Perfil activo
             </h3>
             <p className="text-primary font-semibold">
               {selectedProfile?.name || "general"}
-            </p>
+            </p> */}
           </div>
           <div className={gridClasses}>
             <h3 className="text-sm font-medium text-gray-400 mb-2">Widgets</h3>

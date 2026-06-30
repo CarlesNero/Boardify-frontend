@@ -1,5 +1,5 @@
 // src/components/layout/Header/Header.tsx
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import TerminalIcon from "@mui/icons-material/Terminal";
 import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -32,8 +32,22 @@ export const Header = () => {
   const [isDeletingProfile, setIsDeletingProfile] = useState<number | null>(
     null,
   );
+  const [localProfiles, setLocalProfiles] = useState<Profile[]>([]);
 
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // ✅ Sincronizar perfiles locales con el usuario (ordenados por posición)
+  useEffect(() => {
+    if (user?.profiles) {
+      const sorted = [...user.profiles].sort(
+        (a, b) => (a.position || 0) - (b.position || 0),
+      );
+      setLocalProfiles(sorted);
+    }
+  }, [user?.profiles]);
+
+  // ✅ Usar perfiles locales para el renderizado
+  const profiles = localProfiles;
 
   // Cerrar menú al hacer clic fuera
   useEffect(() => {
@@ -149,8 +163,6 @@ export const Header = () => {
     }
   };
 
-  const profiles = user?.profiles || [];
-
   return (
     <header className="flex items-center justify-between px-4 py-3 text-white max-w-7xl mx-auto">
       <div className="flex items-center gap-2">
@@ -162,25 +174,23 @@ export const Header = () => {
         </div>
         <div className="w-0.5 h-4 bg-gray-600" />
 
-        {/* NAV con perfiles - visible en desktop */}
+        {/* ✅ NAV con perfiles - visible en desktop (ordenados por posición) */}
         <nav className="hidden md:flex">
           <ul className="flex space-x-4">
             {profiles.map((profile) => (
-              <Link key={profile.id} to={"/"}>
-                <li key={profile.id}>
-                  <button
-                    onClick={() => handleSelectProfile(profile)}
-                    className={`nav-link text-sm transition-all duration-200 ${
-                      selectedProfile?.id === profile.id
-                        ? "text-primary font-semibold"
-                        : "text-gray-300 hover:text-white"
-                    } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
-                    disabled={loadingProfileId !== null}
-                  >
-                    {profile.name}
-                  </button>
-                </li>
-              </Link>
+              <li key={profile.id}>
+                <button
+                  onClick={() => handleSelectProfile(profile)}
+                  className={`nav-link text-sm transition-all duration-200 ${
+                    selectedProfile?.id === profile.id
+                      ? "text-primary font-semibold"
+                      : "text-gray-300 hover:text-white"
+                  } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
+                  disabled={loadingProfileId !== null}
+                >
+                  {profile.name}
+                </button>
+              </li>
             ))}
           </ul>
         </nav>
@@ -226,7 +236,7 @@ export const Header = () => {
                       </p>
                     </div>
 
-                    {/* Lista de perfiles con opciones */}
+                    {/* ✅ Lista de perfiles con opciones (ordenados por posición) */}
                     {profiles.length > 0 && (
                       <>
                         <div className="px-4 py-1 text-xs text-gray-500 border-b border-gray-700">
@@ -252,7 +262,7 @@ export const Header = () => {
                               )}
                             </button>
 
-                            {/* ✅ Botones de acción - visibles siempre en móvil, hover en desktop */}
+                            {/* Botones de acción */}
                             <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                               <button
                                 onClick={() => handleEditProfile(profile)}
@@ -280,7 +290,7 @@ export const Header = () => {
                       </>
                     )}
 
-                    {/* ✅ Opción para crear nuevo perfil */}
+                    {/* Opción para crear nuevo perfil */}
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -344,14 +354,14 @@ export const Header = () => {
         </div>
       </div>
 
-      {/* ✅ Modal para crear perfil */}
+      {/* Modal para crear perfil */}
       <ProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
         onSuccess={refreshProfiles}
       />
 
-      {/* ✅ Modal para editar perfil */}
+      {/* Modal para editar perfil */}
       <EditProfileModal
         isOpen={isEditProfileModalOpen}
         onClose={() => {

@@ -18,7 +18,8 @@ export interface Profile {
   id: number;
   name: string;
   bookmarks: Bookmark[];
-  user?: User; // Relación inversa (opcional)
+  user?: User;
+  position: number; // Posición del perfil en la lista
 }
 
 // ============ CONFIGURACIÓN ============

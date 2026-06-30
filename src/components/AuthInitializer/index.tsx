@@ -33,16 +33,6 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({
         // ✅ Obtener el usuario completo
         const userData = await authService.getProfile();
 
-        console.log("🔍 Datos del usuario cargados:", {
-          id: userData.id,
-          email: userData.email,
-          profiles: userData.profiles?.map((p) => ({
-            id: p.id,
-            name: p.name,
-            bookmarksCount: p.bookmarks?.length || 0,
-          })),
-        });
-
         if (userData) {
           // ✅ 1. Guardar el usuario en Redux
           dispatch(setUser(userData));
@@ -62,27 +52,16 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({
 
             if (savedProfile) {
               // ✅ Perfil encontrado, seleccionarlo
-              console.log(
-                "✅ Perfil restaurado:",
-                savedProfile.name,
-                "con",
-                savedProfile.bookmarks?.length,
-                "bookmarks",
-              );
+
               dispatch(setSelectedProfile(savedProfile));
             } else {
               // ❌ Perfil no encontrado, seleccionar el primero
-              console.log(
-                "⚠️ Perfil guardado no encontrado, seleccionando el primero",
-              );
+
               dispatch(setSelectedProfile(userData.profiles[0]));
             }
           } else if (userData.profiles && userData.profiles.length > 0) {
             // ✅ No hay perfil guardado, seleccionar el primero
-            console.log(
-              "✅ Seleccionando primer perfil:",
-              userData.profiles[0].name,
-            );
+
             dispatch(setSelectedProfile(userData.profiles[0]));
           }
         }
