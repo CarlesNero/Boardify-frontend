@@ -201,10 +201,7 @@ export const BookMarks = () => {
             }`}
           >
             <EditIcon className="w-4 h-4" />
-            {isEditMode ? "Desactivar edición" : "Editar panel"}
-            {isEditMode && (
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            )}
+            Edit panel
           </button>
 
           <button
@@ -212,7 +209,7 @@ export const BookMarks = () => {
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary/20 hover:bg-primary/30 text-primary rounded-lg transition-colors"
           >
             <AddIcon className="w-4 h-4" />
-            Agregar
+            Add
           </button>
         </div>
       </div>
