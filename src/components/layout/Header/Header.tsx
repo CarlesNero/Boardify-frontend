@@ -1,5 +1,5 @@
 // src/components/layout/Header/Header.tsx
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
 import TerminalIcon from "@mui/icons-material/Terminal";
 import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
