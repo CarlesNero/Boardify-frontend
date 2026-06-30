@@ -1,9 +1,6 @@
 import { BookMarks } from "@/components/common/BookMarks/BookMark";
-import { useAppSelector } from "@/store/hooks";
 
 const HomePage = () => {
-  const { selectedProfile } = useAppSelector((state) => state.auth);
-
   const gridClasses: string =
     "bg-neutral-light p-4 rounded-lg shadow border border-primary-transparent h-fit";
 
