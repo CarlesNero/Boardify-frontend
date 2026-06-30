@@ -1,4 +1,3 @@
-// src/components/common/BookMarks/BookMark.tsx
 import { useState, useMemo } from "react";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { setSelectedProfile } from "@/store/slices/authSlice";

@@ -1,5 +1,5 @@
 // src/pages/Profile/ProfilePage.tsx
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { setUser, setSelectedProfile } from "@/store/slices/authSlice";
 import { profileService, configProfile } from "@/api/profileService";
