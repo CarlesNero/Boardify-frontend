@@ -178,19 +178,21 @@ export const Header = () => {
         <nav className="hidden md:flex">
           <ul className="flex space-x-4">
             {profiles.map((profile) => (
-              <li key={profile.id}>
-                <button
-                  onClick={() => handleSelectProfile(profile)}
-                  className={`nav-link text-sm transition-all duration-200 ${
-                    selectedProfile?.id === profile.id
-                      ? "text-primary font-semibold"
-                      : "text-gray-300 hover:text-white"
-                  } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
-                  disabled={loadingProfileId !== null}
-                >
-                  {profile.name}
-                </button>
-              </li>
+              <Link to="/" key={profile.id}>
+                <li key={profile.id}>
+                  <button
+                    onClick={() => handleSelectProfile(profile)}
+                    className={`nav-link text-sm transition-all duration-200 ${
+                      selectedProfile?.id === profile.id
+                        ? "text-primary font-semibold"
+                        : "text-gray-300 hover:text-white"
+                    } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
+                    disabled={loadingProfileId !== null}
+                  >
+                    {profile.name}
+                  </button>
+                </li>
+              </Link>
             ))}
           </ul>
         </nav>
