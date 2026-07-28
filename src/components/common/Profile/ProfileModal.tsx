@@ -1,4 +1,3 @@
-// src/components/common/ProfileModal/ProfileModal.tsx
 import { useState } from "react";
 import { profileService } from "@/api/profileService";
 import CloseIcon from "@mui/icons-material/Close";
@@ -41,15 +40,12 @@ export const ProfileModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Fondo oscuro con blur */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
 
-      {/* Modal */}
       <div className="relative bg-neutral-light rounded-xl shadow-2xl w-full max-w-md p-6 border border-primary-transparent animate-fadeInUp">
-        {/* Botón cerrar */}
         <button
           onClick={onClose}
           className="absolute top-3 right-3 p-1 text-gray-400 hover:text-white rounded-lg hover:bg-neutral/50 transition-colors"

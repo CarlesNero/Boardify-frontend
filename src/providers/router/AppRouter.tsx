@@ -1,4 +1,3 @@
-// src/providers/AppRouter.tsx
 import { Routes, Route } from "react-router-dom";
 import { Suspense, lazy } from "react";
 import { AuthInitializer } from "@/components/AuthInitializer";
@@ -18,7 +17,6 @@ export const AppRouter = () => {
     <AuthInitializer>
       <Suspense fallback={<div>Cargando...</div>}>
         <Routes>
-          {/* ✅ Rutas públicas - sin autenticación */}
           <Route element={<AuthLayout />}>
             <Route
               path={routePaths[AppRoutes.LOGIN]}
@@ -38,9 +36,7 @@ export const AppRouter = () => {
             />
           </Route>
 
-          {/* ✅ Rutas protegidas - requieren autenticación */}
           <Route element={<MainLayout />}>
-            {/* ✅ IMPORTANTE: Home también debe estar protegido */}
             <Route
               path={routePaths[AppRoutes.HOME]}
               element={

@@ -21,17 +21,13 @@ const LoginPage = () => {
     setIsLoading(true);
 
     try {
-      // 1. Hacer login
       const loginResponse = await authService.login({ email, password });
 
       if (loginResponse.access_token) {
-        // 2. Guardar token en localStorage
         localStorage.setItem("access_token", loginResponse.access_token);
 
-        // 3. Obtener perfil
         const userData = await authService.getProfile();
 
-        // 4. Guardar en Redux
         dispatch(
           setCredentials({
             token: loginResponse.access_token,
@@ -39,7 +35,6 @@ const LoginPage = () => {
           }),
         );
 
-        // 5. Redirigir
         navigate(routePaths[AppRoutes.HOME]);
       }
     } catch (err: any) {

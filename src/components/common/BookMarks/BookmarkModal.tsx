@@ -1,4 +1,3 @@
-// src/components/common/BookMarks/BookmarkModal.tsx
 import { useState, useEffect, useCallback } from "react";
 import { bookmarkService } from "@/api/profileService";
 import type { Bookmark } from "@/types";

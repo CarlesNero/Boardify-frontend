@@ -1,139 +1,34 @@
-import { useState, useMemo } from "react";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { setSelectedProfile } from "@/store/slices/authSlice";
-import { bookmarkService } from "@/api/profileService";
+import { useBookmark } from "@/hooks/useBookmark";
 import type { Bookmark } from "@/types";
-import { BookmarkModal } from "./BookmarkModal";
-import EditIcon from "@mui/icons-material/Edit";
-import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
-import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import CloseIcon from "@mui/icons-material/Close";
+import EditIcon from "@mui/icons-material/Edit";
 import { CircularProgress } from "@mui/material";
+import { BookmarkModal } from "./BookmarkModal";
 
 export const BookMarks = () => {
-  const dispatch = useAppDispatch();
-  const { selectedProfile } = useAppSelector((state) => state.auth);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editingBookmark, setEditingBookmark] = useState<Bookmark | null>(null);
-  const [isDeleting, setIsDeleting] = useState<number | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [isReordering, setIsReordering] = useState(false);
-
-  // ✅ Ordenar los bookmarks por posición al mostrarlos
-  const bookmarks = useMemo(() => {
-    const items = selectedProfile?.bookmarks || [];
-    // Ordenar por posición (ascendente)
-    return [...items].sort((a, b) => (a.position || 0) - (b.position || 0));
-  }, [selectedProfile?.bookmarks]);
-
-  // ✅ Mover bookmark hacia arriba
-  const handleMoveUp = async (index: number) => {
-    if (index === 0) return;
-    setIsReordering(true);
-    try {
-      const newBookmarks = [...bookmarks];
-      [newBookmarks[index], newBookmarks[index - 1]] = [
-        newBookmarks[index - 1],
-        newBookmarks[index],
-      ];
-      await saveBookmarkOrder(newBookmarks);
-    } finally {
-      setIsReordering(false);
-    }
-  };
-
-  // ✅ Mover bookmark hacia abajo
-  const handleMoveDown = async (index: number) => {
-    if (index === bookmarks.length - 1) return;
-    setIsReordering(true);
-    try {
-      const newBookmarks = [...bookmarks];
-      [newBookmarks[index], newBookmarks[index + 1]] = [
-        newBookmarks[index + 1],
-        newBookmarks[index],
-      ];
-      await saveBookmarkOrder(newBookmarks);
-    } finally {
-      setIsReordering(false);
-    }
-  };
-
-  // ✅ Guardar el orden de los bookmarks - MEJORADO
-  const saveBookmarkOrder = async (newBookmarks: Bookmark[]) => {
-    try {
-      const bookmarkIds = newBookmarks.map((b) => b.id);
-
-      // 1. Actualizar visualmente primero (optimista)
-      const updatedProfile = {
-        ...selectedProfile!,
-        bookmarks: newBookmarks,
-      };
-      dispatch(setSelectedProfile(updatedProfile));
-
-      // 2. Enviar al backend
-      await bookmarkService.reorderBookmarks(selectedProfile!.id, bookmarkIds);
-
-      // 3. Refrescar para asegurar que los datos están sincronizados
-      await refreshProfile();
-    } catch (error) {
-      console.error("Error al reordenar bookmarks:", error);
-      alert("Error al reordenar bookmarks");
-      // Revertir al estado anterior
-      await refreshProfile();
-    }
-  };
-
-  // ✅ Eliminar un bookmark
-  const handleDeleteBookmark = async (id: number) => {
-    if (!confirm("¿Estás seguro de que quieres eliminar este bookmark?"))
-      return;
-
-    setIsDeleting(id);
-    try {
-      await bookmarkService.deleteBookmark(id);
-      await refreshProfile();
-    } catch (error) {
-      console.error("Error al eliminar bookmark:", error);
-      alert("Error al eliminar el bookmark");
-    } finally {
-      setIsDeleting(null);
-    }
-  };
-
-  // ✅ Abrir modal de edición
-  const handleEditBookmark = (bookmark: Bookmark) => {
-    setEditingBookmark(bookmark);
-    setIsEditModalOpen(true);
-  };
-
-  // ✅ Refrescar el perfil
-  const refreshProfile = async () => {
-    setIsRefreshing(true);
-    try {
-      const { authService } = await import("@/api/authService");
-      const updatedUser = await authService.refreshProfile();
-
-      const updatedProfile = updatedUser.profiles?.find(
-        (p) => p.id === selectedProfile?.id,
-      );
-
-      if (updatedProfile) {
-        dispatch(setSelectedProfile(updatedProfile));
-      }
-    } catch (error) {
-      console.error("Error al refrescar perfil:", error);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
-  // ✅ Alternar modo edición
-  const toggleEditMode = () => {
-    setIsEditMode(!isEditMode);
-  };
+  const {
+    isRefreshing,
+    isReordering,
+    bookmarks,
+    selectedProfile,
+    isModalOpen,
+    setIsModalOpen,
+    refreshProfile,
+    toggleEditMode,
+    isEditMode,
+    handleMoveUp,
+    handleMoveDown,
+    handleDeleteBookmark,
+    handleEditBookmark,
+    isDeleting,
+    isEditModalOpen,
+    setIsEditModalOpen,
+    setEditingBookmark,
+    editingBookmark,
+  } = useBookmark();
 
   if (isRefreshing || isReordering) {
     return (
@@ -178,7 +73,6 @@ export const BookMarks = () => {
 
   return (
     <div>
-      {/* Header con botón de agregar y modo edición */}
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-sm font-medium text-gray-400">
@@ -214,7 +108,6 @@ export const BookMarks = () => {
         </div>
       </div>
 
-      {/* Grid de bookmarks */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {bookmarks.map((bookmark: Bookmark, index: number) => (
           <div
@@ -225,13 +118,11 @@ export const BookMarks = () => {
                 : "border-primary-transparent hover:border-primary hover:bg-primary-transparent"
             } ${isEditMode ? "hover:scale-105" : "hover:scale-105"}`}
           >
-            {/* ✅ Botones de acción - visibles solo en modo edición */}
             <div
               className={`absolute -top-2 -right-2 flex gap-1 transition-all duration-200 ${
                 isEditMode ? "opacity-100" : "opacity-0 pointer-events-none"
               }`}
             >
-              {/* Botón de mover arriba */}
               <button
                 onClick={() => handleMoveUp(index)}
                 disabled={index === 0}
@@ -241,7 +132,6 @@ export const BookMarks = () => {
                 <ArrowUpwardIcon className="w-3.5 h-3.5" />
               </button>
 
-              {/* Botón de mover abajo */}
               <button
                 onClick={() => handleMoveDown(index)}
                 disabled={index === bookmarks.length - 1}
@@ -251,7 +141,6 @@ export const BookMarks = () => {
                 <ArrowDownwardIcon className="w-3.5 h-3.5" />
               </button>
 
-              {/* Botón de editar */}
               <button
                 onClick={() => handleEditBookmark(bookmark)}
                 className="w-6 h-6 flex items-center justify-center bg-blue-500 hover:bg-blue-600 rounded-full text-white text-xs transition-all duration-200 shadow-lg hover:shadow-blue-500/50"
@@ -260,7 +149,6 @@ export const BookMarks = () => {
                 <EditIcon className="w-3.5 h-3.5" />
               </button>
 
-              {/* Botón de eliminar */}
               <button
                 onClick={() => handleDeleteBookmark(bookmark.id)}
                 disabled={isDeleting === bookmark.id}
@@ -275,9 +163,7 @@ export const BookMarks = () => {
               </button>
             </div>
 
-            {/* ✅ Link del bookmark - deshabilitado en modo edición */}
             {isEditMode ? (
-              // ✅ En modo edición: solo texto, sin link
               <div className="flex flex-col items-center w-full cursor-default">
                 <div className="w-10 h-10 mb-1.5 flex items-center justify-center">
                   {bookmark.imagen ? (
@@ -310,16 +196,13 @@ export const BookMarks = () => {
                   {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
                 </p>
 
-                {/* ✅ Indicador de modo edición */}
                 <span className="text-[8px] text-primary mt-1">
                   🔒 editando
                 </span>
               </div>
             ) : (
-              // ✅ Modo normal: link clickeable
               <a
                 href={bookmark.link}
-                target="_blank"
                 rel="noopener noreferrer"
                 className="flex flex-col items-center w-full"
               >
@@ -356,7 +239,6 @@ export const BookMarks = () => {
               </a>
             )}
 
-            {/* ✅ Indicador de posición en modo edición */}
             {isEditMode && (
               <div className="absolute -bottom-1 -left-1 text-[8px] text-gray-500">
                 #{index + 1}
@@ -366,7 +248,6 @@ export const BookMarks = () => {
         ))}
       </div>
 
-      {/* Modal para crear bookmark */}
       <BookmarkModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -375,7 +256,6 @@ export const BookMarks = () => {
         mode="create"
       />
 
-      {/* Modal para editar bookmark */}
       <BookmarkModal
         isOpen={isEditModalOpen}
         onClose={() => {

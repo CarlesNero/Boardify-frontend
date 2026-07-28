@@ -1,4 +1,3 @@
-// src/pages/Register/RegisterPage.tsx
 import React, { useState, type FormEvent, type ChangeEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAppDispatch } from "@/store/hooks";
@@ -44,17 +43,13 @@ const RegisterPage: React.FC = () => {
     try {
       const { confirmPassword, ...registerData } = formData;
 
-      // 1. Registrar
       const registerResponse = await authService.register(registerData);
 
       if (registerResponse.access_token) {
-        // 2. Guardar token
         localStorage.setItem("access_token", registerResponse.access_token);
 
-        // 3. Obtener perfil
         const userData = await authService.getProfile();
 
-        // 4. Guardar en Redux
         dispatch(
           setCredentials({
             token: registerResponse.access_token,
@@ -62,7 +57,6 @@ const RegisterPage: React.FC = () => {
           }),
         );
 
-        // 5. Redirigir
         navigate("/");
       }
     } catch (err: any) {
