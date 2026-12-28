@@ -1,5 +1,6 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
+import { AppSkeleton } from "@/components/AppSkeleton";
 import { useAppSelector } from "@/store/hooks";
 import { routePaths, AppRoutes } from "@/config/router/routePaths";
 
@@ -11,7 +12,7 @@ const PublicRoute: React.FC<PublicRouteProps> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAppSelector((state) => state.auth);
 
   if (isLoading) {
-    return <div>Cargando...</div>;
+    return <AppSkeleton />;
   }
 
   if (isAuthenticated) {

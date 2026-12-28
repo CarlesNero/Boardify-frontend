@@ -1,10 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import TerminalIcon from "@mui/icons-material/Terminal";
 import PersonIcon from "@mui/icons-material/Person";
-import LogoutIcon from "@mui/icons-material/Logout";
-import SettingsIcon from "@mui/icons-material/Settings";
 import CheckIcon from "@mui/icons-material/Check";
-import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "../../common";
@@ -31,20 +28,16 @@ export const Header = () => {
   const [isDeletingProfile, setIsDeletingProfile] = useState<number | null>(
     null,
   );
-  const [localProfiles, setLocalProfiles] = useState<Profile[]>([]);
 
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (user?.profiles) {
-      const sorted = [...user.profiles].sort(
+  const profiles = useMemo(
+    () =>
+      [...(user?.profiles || [])].sort(
         (a, b) => (a.position || 0) - (b.position || 0),
-      );
-      setLocalProfiles(sorted);
-    }
-  }, [user?.profiles]);
-
-  const profiles = localProfiles;
+      ),
+    [user?.profiles],
+  );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -106,15 +99,13 @@ export const Header = () => {
 
   const handleDeleteProfile = async (profile: Profile) => {
     if (selectedProfile?.id === profile.id) {
-      alert(
-        "No puedes eliminar el perfil que está activo. Cambia a otro perfil primero.",
-      );
+      alert("No puedes eliminar el perfil activo. Cambia antes a otro perfil.");
       return;
     }
 
     if (
       !confirm(
-        `¿Estás seguro de que quieres eliminar el perfil "${profile.name}"? Esto también eliminará todos sus bookmarks.`,
+        `¿Eliminar el perfil "${profile.name}"? También se eliminan sus marcadores. No se puede deshacer.`,
       )
     ) {
       return;
@@ -131,7 +122,7 @@ export const Header = () => {
       }
     } catch (error) {
       console.error("Error al eliminar perfil:", error);
-      alert("Error al eliminar el perfil");
+      alert("No se ha podido eliminar el perfil");
     } finally {
       setIsDeletingProfile(null);
     }
@@ -156,34 +147,33 @@ export const Header = () => {
   };
 
   return (
-    <header className="flex items-center justify-between px-4 py-3 text-white max-w-7xl mx-auto">
-      <div className="flex items-center gap-2">
+    <header className="flex items-center justify-between min-h-16 px-4 py-3 text-white max-w-7xl mx-auto">
+      <div className="flex items-center gap-8">
         <div className="flex items-center space-x-2">
           <TerminalIcon />
           <Link to="/" className="text-xl font-bold mb-0.5">
             Boardify
           </Link>
         </div>
-        <div className="w-0.5 h-4 bg-gray-600" />
-
         <nav className="hidden md:flex">
           <ul className="flex space-x-4">
             {profiles.map((profile) => (
-              <Link to="/" key={profile.id}>
-                <li key={profile.id}>
-                  <button
-                    onClick={() => handleSelectProfile(profile)}
-                    className={`nav-link text-sm transition-all duration-200 ${
-                      selectedProfile?.id === profile.id
-                        ? "text-primary font-semibold"
-                        : "text-gray-300 hover:text-white"
-                    } ${loadingProfileId === profile.id ? "opacity-70" : ""}`}
-                    disabled={loadingProfileId !== null}
-                  >
-                    {profile.name}
-                  </button>
-                </li>
-              </Link>
+              <li key={profile.id}>
+                <Link
+                  to="/"
+                  onClick={() => handleSelectProfile(profile)}
+                  aria-current={
+                    selectedProfile?.id === profile.id ? "true" : undefined
+                  }
+                  className={`flex items-center h-10 text-sm font-medium transition-colors ${
+                    selectedProfile?.id === profile.id
+                      ? "text-primary-light"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                >
+                  {profile.name}
+                </Link>
+              </li>
             ))}
           </ul>
         </nav>
@@ -191,22 +181,16 @@ export const Header = () => {
 
       <div className="flex items-center gap-4">
         <div className="relative" ref={menuRef}>
-          <div
+          <Button
+            theme="outline"
+            form="circle"
+            size="xs"
             onClick={toggleMenu}
-            className="cursor-pointer nav-link focus:outline-none"
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                toggleMenu();
-              }
-            }}
+            aria-label="Cuenta"
+            aria-expanded={isMenuOpen}
           >
-            <Button theme="outline" form="circle" size="xs">
-              <PersonIcon />
-            </Button>
-          </div>
+            <PersonIcon />
+          </Button>
 
           {isMenuOpen && (
             <>
@@ -219,9 +203,11 @@ export const Header = () => {
                 {isAuthenticated ? (
                   <>
                     <div className="px-4 py-2 border-b border-gray-700 sticky top-0 bg-gray-800">
-                      <p className="text-sm font-medium text-white">
-                        {user?.user || user?.email}
-                      </p>
+                      {user?.user && (
+                        <p className="text-sm font-medium text-white truncate">
+                          {user.user}
+                        </p>
+                      )}
                       <p className="text-xs text-gray-400 truncate">
                         {user?.email}
                       </p>
@@ -229,8 +215,8 @@ export const Header = () => {
 
                     {profiles.length > 0 && (
                       <>
-                        <div className="px-4 py-1 text-xs text-gray-500 border-b border-gray-700">
-                          Mis perfiles
+                        <div className="px-4 pt-2 text-xs text-gray-400">
+                          Perfiles
                         </div>
                         {profiles.map((profile) => (
                           <div
@@ -241,21 +227,22 @@ export const Header = () => {
                               onClick={() => handleSelectProfile(profile)}
                               className={`flex-1 text-left text-sm transition-colors ${
                                 selectedProfile?.id === profile.id
-                                  ? "text-primary font-semibold"
+                                  ? "text-white"
                                   : "text-gray-300 hover:text-white"
                               } ${loadingProfileId === profile.id ? "opacity-50" : ""}`}
                               disabled={loadingProfileId !== null}
                             >
                               {profile.name}
                               {selectedProfile?.id === profile.id && (
-                                <CheckIcon className="w-4 h-4 text-primary inline ml-2" />
+                                <CheckIcon className="w-4 h-4 text-primary-light inline ml-2" />
                               )}
                             </button>
 
-                            <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                               <button
                                 onClick={() => handleEditProfile(profile)}
                                 className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
+                                aria-label={`Editar ${profile.name}`}
                                 title="Editar perfil"
                               >
                                 <EditIcon className="w-3.5 h-3.5" />
@@ -264,13 +251,10 @@ export const Header = () => {
                                 onClick={() => handleDeleteProfile(profile)}
                                 disabled={isDeletingProfile === profile.id}
                                 className="p-1 text-gray-400 hover:text-red-400 rounded transition-colors disabled:opacity-50"
+                                aria-label={`Eliminar ${profile.name}`}
                                 title="Eliminar perfil"
                               >
-                                {isDeletingProfile === profile.id ? (
-                                  <span className="w-3.5 h-3.5 border-2 border-red-400 border-t-transparent rounded-full animate-spin inline-block" />
-                                ) : (
-                                  <DeleteIcon className="w-3.5 h-3.5" />
-                                )}
+                                <DeleteIcon className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
@@ -284,10 +268,9 @@ export const Header = () => {
                         setIsMenuOpen(false);
                         setIsProfileModalOpen(true);
                       }}
-                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-primary hover:bg-primary/10 transition-colors"
+                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
                     >
-                      <AddIcon className="w-4 h-4" />
-                      Crear nuevo perfil
+                      Crear perfil
                     </button>
 
                     <hr className="border-gray-700" />
@@ -297,7 +280,6 @@ export const Header = () => {
                       className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
                       onClick={() => setIsMenuOpen(false)}
                     >
-                      <SettingsIcon className="w-4 h-4" />
                       Configuración
                     </Link>
 
@@ -308,10 +290,9 @@ export const Header = () => {
                         setIsMenuOpen(false);
                         handleLogout();
                       }}
-                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-400 hover:bg-gray-700 hover:text-red-300 transition-colors"
                     >
-                      <LogoutIcon className="w-4 h-4" />
-                      Cerrar Sesión
+                      Cerrar sesión
                     </button>
                   </>
                 ) : (
@@ -321,16 +302,14 @@ export const Header = () => {
                       className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
                       onClick={() => setIsMenuOpen(false)}
                     >
-                      <PersonIcon className="w-4 h-4" />
-                      Iniciar Sesión
+                      Iniciar sesión
                     </Link>
                     <Link
                       to={routePaths[AppRoutes.REGISTER]}
                       className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
                       onClick={() => setIsMenuOpen(false)}
                     >
-                      <PersonIcon className="w-4 h-4" />
-                      Registrarse
+                      Crear cuenta
                     </Link>
                   </>
                 )}
@@ -340,21 +319,23 @@ export const Header = () => {
         </div>
       </div>
 
-      <ProfileModal
-        isOpen={isProfileModalOpen}
-        onClose={() => setIsProfileModalOpen(false)}
-        onSuccess={refreshProfiles}
-      />
+      {isProfileModalOpen && (
+        <ProfileModal
+          onClose={() => setIsProfileModalOpen(false)}
+          onSuccess={refreshProfiles}
+        />
+      )}
 
-      <EditProfileModal
-        isOpen={isEditProfileModalOpen}
-        onClose={() => {
-          setIsEditProfileModalOpen(false);
-          setEditingProfile(null);
-        }}
-        onSuccess={refreshProfiles}
-        profile={editingProfile}
-      />
+      {isEditProfileModalOpen && editingProfile && (
+        <EditProfileModal
+          onClose={() => {
+            setIsEditProfileModalOpen(false);
+            setEditingProfile(null);
+          }}
+          onSuccess={refreshProfiles}
+          profile={editingProfile}
+        />
+      )}
     </header>
   );
 };

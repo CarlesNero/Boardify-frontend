@@ -7,6 +7,7 @@ import {
   logout,
   setSelectedProfile,
 } from "@/store/slices/authSlice";
+import { AppSkeleton } from "@/components/AppSkeleton";
 import authService from "@/api/authService";
 
 interface AuthInitializerProps {
@@ -82,14 +83,7 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({
   }, [dispatch, token]);
 
   if (!isInitialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray text-sm">Cargando sesión...</p>
-        </div>
-      </div>
-    );
+    return <AppSkeleton />;
   }
 
   return <>{children}</>;

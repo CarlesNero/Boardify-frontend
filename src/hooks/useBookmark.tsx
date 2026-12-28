@@ -66,15 +66,14 @@ export const useBookmark = () => {
       await refreshProfile();
     } catch (error) {
       console.error("Error al reordenar bookmarks:", error);
-      alert("Error al reordenar bookmarks");
+      alert("No se ha podido guardar el orden");
 
       await refreshProfile();
     }
   };
 
   const handleDeleteBookmark = async (id: number) => {
-    if (!confirm("¿Estás seguro de que quieres eliminar este bookmark?"))
-      return;
+    if (!confirm("¿Eliminar este marcador? No se puede deshacer.")) return;
 
     setIsDeleting(id);
     try {
@@ -82,7 +81,7 @@ export const useBookmark = () => {
       await refreshProfile();
     } catch (error) {
       console.error("Error al eliminar bookmark:", error);
-      alert("Error al eliminar el bookmark");
+      alert("No se ha podido eliminar el marcador");
     } finally {
       setIsDeleting(null);
     }
