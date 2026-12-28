@@ -2,59 +2,57 @@ import authService from "@/api/authService";
 import { configProfile, profileService } from "@/api/profileService";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setUser, setSelectedProfile } from "@/store/slices/authSlice";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import type { Profile, User } from "@/types";
 
 export const useProfile = () => {
   const dispatch = useAppDispatch();
   const { user, selectedProfile } = useAppSelector((state) => state.auth);
   const [theme, setTheme] = useState(user?.config?.theme || "dark");
   const [location, setLocation] = useState(user?.config?.location || "es");
-  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editingProfileId, setEditingProfileId] = useState<number | null>(null);
   const [editingProfileName, setEditingProfileName] = useState("");
-  const [localProfiles, setLocalProfiles] = useState<any[]>([]);
+  const [saveMessage, setSaveMessage] = useState("");
 
-  useEffect(() => {
-    if (user?.profiles) {
-      const sorted = [...user.profiles].sort(
+  const profiles = useMemo(
+    () =>
+      [...(user?.profiles || [])].sort(
         (a, b) => (a.position || 0) - (b.position || 0),
-      );
-      setLocalProfiles(sorted);
-    }
-  }, [user?.profiles]);
+      ),
+    [user?.profiles],
+  );
 
-  const profiles = localProfiles;
+  const selectedProfileId = selectedProfile?.id;
+  const applyUser = useCallback(
+    (updatedUser: User) => {
+      dispatch(setUser(updatedUser));
+      const currentProfile = updatedUser.profiles?.find(
+        (p) => p.id === selectedProfileId,
+      );
+      if (currentProfile) dispatch(setSelectedProfile(currentProfile));
+    },
+    [dispatch, selectedProfileId],
+  );
 
   const refreshUser = async () => {
-    setIsLoading(true);
     try {
-      const updatedUser = await authService.refreshProfile();
-      dispatch(setUser(updatedUser));
-      if (updatedUser.profiles && updatedUser.profiles.length > 0) {
-        const currentProfile = updatedUser.profiles.find(
-          (p) => p.id === selectedProfile?.id,
-        );
-        if (currentProfile) {
-          dispatch(setSelectedProfile(currentProfile));
-        }
-      }
+      applyUser(await authService.refreshProfile());
     } catch (error) {
       console.error("Error al refrescar perfil:", error);
-    } finally {
-      setIsLoading(false);
     }
   };
 
   const handleSaveConfig = async () => {
     setIsSaving(true);
+    setSaveMessage("");
     try {
       await configProfile.updateConfig({ theme, location });
       await refreshUser();
-      alert("Configuración guardada correctamente");
+      setSaveMessage("Guardado");
     } catch (error) {
       console.error("Error al guardar configuración:", error);
-      alert("Error al guardar la configuración");
+      setSaveMessage("No se ha podido guardar. Inténtalo otra vez.");
     } finally {
       setIsSaving(false);
     }
@@ -96,11 +94,9 @@ export const useProfile = () => {
     await saveProfileOrder(updatedProfiles);
   };
 
-  const saveProfileOrder = async (newProfiles: typeof profiles) => {
+  const saveProfileOrder = async (newProfiles: Profile[]) => {
     try {
       const profileIds = newProfiles.map((p) => p.id);
-
-      setLocalProfiles(newProfiles);
 
       if (user) {
         const updatedUser = { ...user, profiles: newProfiles };
@@ -110,7 +106,7 @@ export const useProfile = () => {
       await profileService.reorderProfiles(profileIds);
     } catch (error) {
       console.error("Error al reordenar perfiles:", error);
-      alert("Error al reordenar perfiles");
+      alert("No se ha podido guardar el orden");
       // Revertir al estado anterior
       await refreshUser();
     }
@@ -121,44 +117,47 @@ export const useProfile = () => {
       alert("El nombre no puede estar vacío");
       return;
     }
-    setIsLoading(true);
     try {
       await profileService.updateProfile(profileId, { name: newName });
       await refreshUser();
       setEditingProfileId(null);
     } catch (error) {
       console.error("Error al editar perfil:", error);
-      alert("Error al editar el perfil");
-    } finally {
-      setIsLoading(false);
+      alert("No se ha podido guardar el nombre");
     }
   };
 
   const handleDeleteProfile = async (profileId: number) => {
     if (profileId === selectedProfile?.id) {
-      alert("No puedes eliminar el perfil que está activo");
+      alert("No puedes eliminar el perfil activo. Cambia antes a otro perfil.");
       return;
     }
-    if (!confirm("¿Estás seguro de que quieres eliminar este perfil?")) return;
+    if (
+      !confirm(
+        "¿Eliminar este perfil? También se eliminan sus marcadores. No se puede deshacer.",
+      )
+    )
+      return;
 
-    setIsLoading(true);
     try {
       await profileService.deleteProfile(profileId);
       await refreshUser();
     } catch (error) {
       console.error("Error al eliminar perfil:", error);
-      alert("Error al eliminar el perfil");
-    } finally {
-      setIsLoading(false);
+      alert("No se ha podido eliminar el perfil");
     }
   };
 
   useEffect(() => {
-    refreshUser();
-  }, []);
+    authService
+      .refreshProfile()
+      .then(applyUser)
+      .catch((error) => console.error("Error al refrescar perfil:", error));
+  }, [applyUser]);
+
   return {
     theme,
-    isLoading,
+    saveMessage,
     isSaving,
     editingProfileId,
     editingProfileName,

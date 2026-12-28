@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
+import { getApiErrorMessage } from "@/api/errors";
 import { bookmarkService } from "@/api/profileService";
 import type { Bookmark } from "@/types";
 import CloseIcon from "@mui/icons-material/Close";
-import { CircularProgress } from "@mui/material";
 
 interface BookmarkModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
   profileId?: number;
@@ -13,88 +12,34 @@ interface BookmarkModalProps {
   bookmarkData?: Bookmark;
 }
 
+const getInitialForm = (bookmark?: Bookmark) => {
+  const imagen = bookmark?.imagen || "";
+  const isDashboardIcon = imagen.includes("dashboard-icons");
+
+  return {
+    title: bookmark?.title || "",
+    link: bookmark?.link || "",
+    imagen,
+    appName: isDashboardIcon ? imagen.match(/\/([^/]+)\.webp$/)?.[1] || "" : "",
+    useCustomIcon: !!imagen && !isDashboardIcon,
+    customIconUrl: isDashboardIcon ? "" : imagen,
+  };
+};
+
 export const BookmarkModal = ({
-  isOpen,
   onClose,
   onSuccess,
   profileId,
   mode = "create",
   bookmarkData,
 }: BookmarkModalProps) => {
-  const [formData, setFormData] = useState({
-    title: "",
-    link: "",
-    imagen: "",
-    appName: "",
-    useCustomIcon: false,
-    customIconUrl: "",
-  });
+  const [formData, setFormData] = useState(() => getInitialForm(bookmarkData));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [iconPreview, setIconPreview] = useState("");
+  const [iconPreview, setIconPreview] = useState(bookmarkData?.imagen || "");
   const [isIconLoading, setIsIconLoading] = useState(false);
   const [iconError, setIconError] = useState(false);
-  const [iconCheckAttempts, setIconCheckAttempts] = useState(0);
-
-  // ✅ Resetear estado
-  const resetForm = useCallback(() => {
-    setFormData({
-      title: "",
-      link: "",
-      imagen: "",
-      appName: "",
-      useCustomIcon: false,
-      customIconUrl: "",
-    });
-    setError("");
-    setIconPreview("");
-    setIconError(false);
-    setIsIconLoading(false);
-    setIsLoading(false);
-    setIconCheckAttempts(0);
-  }, []);
-
-  // ✅ Cargar datos del bookmark al editar
-  useEffect(() => {
-    if (isOpen && mode === "edit" && bookmarkData) {
-      let appName = "";
-      let useCustomIcon = false;
-      let customIconUrl = "";
-
-      if (bookmarkData.imagen) {
-        if (bookmarkData.imagen.includes("dashboard-icons")) {
-          const match = bookmarkData.imagen.match(/\/([^\/]+)\.webp$/);
-          if (match) {
-            appName = match[1];
-          }
-        } else {
-          useCustomIcon = true;
-          customIconUrl = bookmarkData.imagen;
-        }
-      }
-
-      setFormData({
-        title: bookmarkData.title,
-        link: bookmarkData.link,
-        imagen: bookmarkData.imagen || "",
-        appName: appName,
-        useCustomIcon: useCustomIcon,
-        customIconUrl: customIconUrl,
-      });
-      setIconPreview(bookmarkData.imagen || "");
-      setIconError(false);
-      setIconCheckAttempts(0);
-    } else if (isOpen && mode === "create") {
-      resetForm();
-    }
-  }, [isOpen, mode, bookmarkData, resetForm]);
-
-  // ✅ Limpiar al cerrar
-  useEffect(() => {
-    if (!isOpen) {
-      resetForm();
-    }
-  }, [isOpen, resetForm]);
+  const latestIconUrl = useRef("");
 
   // ✅ Verificar si un icono existe (con reintentos)
   const checkIconExists = useCallback((url: string): Promise<boolean> => {
@@ -163,48 +108,20 @@ export const BookmarkModal = ({
   // ✅ Verificar y actualizar previsualización del icono (mejorado)
   const updateIconPreview = useCallback(
     async (appName: string) => {
-      if (!appName) {
-        setIconPreview("");
-        setIconError(false);
-        return;
-      }
-
       const iconUrl = generateIconUrl(appName);
+      latestIconUrl.current = iconUrl;
       setIconPreview(iconUrl);
-      setIsIconLoading(true);
       setIconError(false);
-      setIconCheckAttempts((prev) => prev + 1);
+      setIsIconLoading(!!iconUrl);
+      if (!iconUrl) return;
 
-      try {
-        // Intentar cargar el icono
-        const exists = await checkIconExists(iconUrl);
-
-        if (exists) {
-          // ✅ El icono existe, usarlo
-          setIconPreview(iconUrl);
-          setIconError(false);
-        } else {
-          // ❌ El icono no existe, usar fallback solo si realmente no existe
-          // Pero solo después de varios intentos fallidos
-          if (iconCheckAttempts > 1) {
-            const fallbackUrl = `https://ui-avatars.com/api/?name=${appName.charAt(0).toUpperCase()}&background=4f46e5&color=fff&size=64`;
-            setIconPreview(fallbackUrl);
-            setIconError(true);
-          } else {
-            // Mantener la URL original y esperar
-            setIconPreview(iconUrl);
-            setIconError(false);
-          }
-        }
-      } catch {
-        // En caso de error, mantener la URL original
-        setIconPreview(iconUrl);
-        setIconError(false);
-      } finally {
-        setIsIconLoading(false);
-      }
+      const exists = await checkIconExists(iconUrl);
+      // Ignorar la respuesta si el nombre ha cambiado mientras cargaba
+      if (latestIconUrl.current !== iconUrl) return;
+      setIconError(!exists);
+      setIsIconLoading(false);
     },
-    [checkIconExists, iconCheckAttempts],
+    [checkIconExists],
   );
 
   // ✅ Cuando el usuario cambia el appName
@@ -213,7 +130,6 @@ export const BookmarkModal = ({
   ) => {
     const newAppName = e.target.value.toLowerCase().trim();
     setFormData((prev) => ({ ...prev, appName: newAppName }));
-    setIconCheckAttempts(0);
     await updateIconPreview(newAppName);
   };
 
@@ -223,34 +139,27 @@ export const BookmarkModal = ({
       const appName = extractAppName(formData.link);
       if (appName) {
         setFormData((prev) => ({ ...prev, appName }));
-        setIconCheckAttempts(0);
         await updateIconPreview(appName);
       }
     }
   };
 
   // ✅ Cuando el usuario cambia la URL personalizada
-  const handleCustomIconChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCustomIconChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const url = e.target.value;
+    latestIconUrl.current = url;
     setFormData((prev) => ({ ...prev, customIconUrl: url }));
-    if (url) {
-      setIconPreview(url);
-      setIconError(false);
-      const checkCustomIcon = async () => {
-        setIsIconLoading(true);
-        const exists = await checkIconExists(url);
-        if (!exists) {
-          setIconError(true);
-        } else {
-          setIconError(false);
-        }
-        setIsIconLoading(false);
-      };
-      checkCustomIcon();
-    } else {
-      setIconPreview("");
-      setIconError(false);
-    }
+    setIconPreview(url);
+    setIconError(false);
+    setIsIconLoading(!!url);
+    if (!url) return;
+
+    const exists = await checkIconExists(url);
+    if (latestIconUrl.current !== url) return;
+    setIconError(!exists);
+    setIsIconLoading(false);
   };
 
   // ✅ Cuando el usuario cambia el modo
@@ -260,7 +169,6 @@ export const BookmarkModal = ({
       useCustomIcon: useCustom,
       customIconUrl: useCustom ? prev.customIconUrl : "",
     }));
-    setIconCheckAttempts(0);
     if (!useCustom && formData.appName) {
       updateIconPreview(formData.appName);
     } else if (useCustom && formData.customIconUrl) {
@@ -324,14 +232,10 @@ export const BookmarkModal = ({
         });
       }
 
-      resetForm();
       onSuccess();
       onClose();
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message ||
-          `Error al ${mode === "edit" ? "actualizar" : "crear"} el bookmark`,
-      );
+    } catch (err) {
+      setError(getApiErrorMessage(err, "No se ha podido guardar el marcador"));
       setIsLoading(false);
     }
   };
@@ -343,31 +247,25 @@ export const BookmarkModal = ({
     });
   };
 
-  // ✅ Manejar cierre manual
-  const handleClose = () => {
-    resetForm();
-    onClose();
-  };
-
-  // ✅ Si no está abierto, no renderizar nada
-  if (!isOpen) return null;
-
-  const title = mode === "edit" ? "Editar Bookmark" : "Nuevo Bookmark";
-  const submitText = mode === "edit" ? "Actualizar Bookmark" : "Crear Bookmark";
+  const title = mode === "edit" ? "Editar marcador" : "Añadir marcador";
+  const submitText = mode === "edit" ? "Guardar" : "Añadir";
 
   // ✅ Determinar si mostrar el estado de error del icono
   const showIconError = iconError && !isIconLoading;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={handleClose}
-      />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
 
-      <div className="relative bg-neutral-light rounded-xl shadow-2xl w-full max-w-md p-6 border border-primary-transparent animate-fadeInUp max-h-[90vh] overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="relative bg-neutral-light rounded-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto"
+      >
         <button
-          onClick={handleClose}
+          onClick={onClose}
+          aria-label="Cerrar"
           className="absolute top-3 right-3 p-1 text-gray-400 hover:text-white rounded-lg hover:bg-neutral/50 transition-colors"
         >
           <CloseIcon className="w-5 h-5" />
@@ -376,53 +274,56 @@ export const BookmarkModal = ({
         <h2 className="text-xl font-bold text-white mb-4">{title}</h2>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
+          <div
+            className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm"
+            role="alert"
+          >
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Título */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">
-              Título *
+            <label
+              htmlFor="bookmark-title"
+              className="block text-sm font-medium text-gray-300 mb-1.5"
+            >
+              Título
             </label>
             <input
               type="text"
+              id="bookmark-title"
               name="title"
               value={formData.title}
               onChange={handleChange}
               required
               disabled={isLoading}
-              className="w-full px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all disabled:opacity-50"
-              placeholder="Mi sitio favorito"
+              className="w-full px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent disabled:opacity-50"
               autoFocus
             />
           </div>
-
-          {/* URL */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">
-              URL *
+            <label
+              htmlFor="bookmark-link"
+              className="block text-sm font-medium text-gray-300 mb-1.5"
+            >
+              URL
             </label>
             <input
               type="url"
+              id="bookmark-link"
               name="link"
               value={formData.link}
               onChange={handleChange}
               onBlur={handleLinkBlur}
               required
               disabled={isLoading}
-              className="w-full px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all disabled:opacity-50"
-              placeholder="https://ejemplo.com"
+              className="w-full px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent disabled:opacity-50"
+              placeholder="https://"
             />
           </div>
-
-          {/* Selector de tipo de icono */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">
-              Icono
-            </label>
+            <p className="text-sm font-medium text-gray-300 mb-1.5">Icono</p>
             <div className="flex gap-4 mb-3">
               <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                 <input
@@ -444,79 +345,62 @@ export const BookmarkModal = ({
               </label>
             </div>
 
-            {!formData.useCustomIcon ? (
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">
-                  Nombre de la app (opcional, se autocompleta)
-                </label>
+            <label
+              htmlFor="bookmark-icon"
+              className="block text-sm text-gray-400 mb-1"
+            >
+              {formData.useCustomIcon ? "URL de la imagen" : "Nombre de la app"}
+            </label>
+            <div className="flex items-center gap-3">
+              {formData.useCustomIcon ? (
                 <input
-                  type="text"
-                  value={formData.appName}
-                  onChange={handleAppNameChange}
-                  disabled={isLoading}
-                  className="w-full px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all disabled:opacity-50"
-                  placeholder="google"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Ejemplo: google, github, youtube, reddit...
-                </p>
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">
-                  URL del icono personalizado
-                </label>
-                <input
+                  key="custom"
+                  id="bookmark-icon"
                   type="url"
                   value={formData.customIconUrl}
                   onChange={handleCustomIconChange}
                   disabled={isLoading}
-                  className="w-full px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all disabled:opacity-50"
-                  placeholder="https://ejemplo.com/icono.png"
+                  className="min-w-0 flex-1 px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent disabled:opacity-50"
+                  placeholder="https://"
                 />
-                <p className="text-xs text-gray-500 mt-1">
-                  Puedes usar cualquier URL de imagen (PNG, JPG, SVG, ICO)
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Previsualización del icono */}
-          {(iconPreview || formData.customIconUrl) && (
-            <div className="flex items-center gap-3 p-3 bg-neutral/30 rounded-lg">
-              <span className="text-xs text-gray-400">Previsualización:</span>
-              <div className="w-10 h-10 flex items-center justify-center">
-                {isIconLoading ? (
-                  <CircularProgress size={24} className="text-primary" />
-                ) : showIconError ? (
-                  // ✅ Solo mostrar fallback si realmente hay error
-                  <div className="w-10 h-10 rounded-lg bg-neutral/50 flex items-center justify-center text-2xl">
-                    {formData.appName
-                      ? formData.appName.charAt(0).toUpperCase()
-                      : "🔗"}
-                  </div>
-                ) : (
+              ) : (
+                <input
+                  key="app"
+                  id="bookmark-icon"
+                  type="text"
+                  value={formData.appName}
+                  onChange={handleAppNameChange}
+                  disabled={isLoading}
+                  className="min-w-0 flex-1 px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent disabled:opacity-50"
+                />
+              )}
+              <div className="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg bg-neutral/50">
+                {iconPreview && !showIconError && (
                   <img
-                    src={iconPreview || formData.customIconUrl}
-                    alt="Preview"
-                    className="w-10 h-10 rounded-lg object-contain"
+                    src={iconPreview}
+                    alt="Vista previa del icono"
+                    className={`w-9 h-9 object-contain ${isIconLoading ? "opacity-0" : ""}`}
                     onError={() => setIconError(true)}
                     onLoad={() => setIconError(false)}
                   />
                 )}
               </div>
-              {showIconError && (
-                <span className="text-xs text-gray-400">
-                  Fallback: {formData.appName?.charAt(0).toUpperCase() || "🔗"}
-                </span>
-              )}
             </div>
-          )}
+            <p className="text-xs text-gray-400 mt-1.5" aria-live="polite">
+              {showIconError
+                ? formData.useCustomIcon
+                  ? "No se ha podido cargar la imagen."
+                  : "No hay icono con ese nombre."
+                : formData.useCustomIcon
+                  ? "PNG, JPG, SVG o ICO."
+                  : "Se rellena con la URL."}
+            </p>
+          </div>
 
           <div className="flex gap-3 pt-2">
             <button
               type="button"
-              onClick={handleClose}
+              onClick={onClose}
               disabled={isLoading}
               className="flex-1 py-2.5 px-4 bg-neutral/50 hover:bg-neutral/70 text-gray-300 font-medium rounded-lg transition-colors disabled:opacity-50"
             >
@@ -527,14 +411,7 @@ export const BookmarkModal = ({
               disabled={isLoading}
               className="flex-1 py-2.5 px-4 bg-primary hover:bg-primary/80 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {isLoading ? (
-                <>
-                  <CircularProgress size={20} color="inherit" />
-                  {mode === "edit" ? "Actualizando..." : "Creando..."}
-                </>
-              ) : (
-                submitText
-              )}
+              {isLoading ? "Guardando…" : submitText}
             </button>
           </div>
         </form>

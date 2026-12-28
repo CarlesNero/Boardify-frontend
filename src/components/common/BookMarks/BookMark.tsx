@@ -1,12 +1,38 @@
 import { useBookmark } from "@/hooks/useBookmark";
 import type { Bookmark } from "@/types";
-import AddIcon from "@mui/icons-material/Add";
-import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
-import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import CloseIcon from "@mui/icons-material/Close";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
-import { CircularProgress } from "@mui/material";
+import { useState } from "react";
 import { BookmarkModal } from "./BookmarkModal";
+
+const iconButton =
+  "w-8 h-9 flex items-center justify-center rounded-lg text-gray-300 hover:text-white hover:bg-neutral transition-colors disabled:opacity-30 disabled:cursor-not-allowed";
+
+const BookmarkIcon = ({ imagen, title }: { imagen: string; title: string }) => {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="w-10 h-10 shrink-0 flex items-center justify-center">
+      {imagen && !failed ? (
+        <img
+          src={imagen}
+          alt=""
+          className="w-9 h-9 object-contain"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="w-9 h-9 flex items-center justify-center rounded-lg bg-neutral text-gray-300 font-semibold"
+        >
+          {title.charAt(0).toUpperCase()}
+        </span>
+      )}
+    </div>
+  );
+};
 
 export const BookMarks = () => {
   const {
@@ -30,243 +56,144 @@ export const BookMarks = () => {
     editingBookmark,
   } = useBookmark();
 
-  if (isRefreshing || isReordering) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full min-h-[200px]">
-        <CircularProgress size={32} className="text-primary" />
-        <p className="text-sm text-gray-400 mt-3">
-          {isReordering ? "Guardando orden..." : "Cargando bookmarks..."}
-        </p>
+  const isEmpty = bookmarks.length === 0;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3 mb-4 min-h-10">
+        <h1 className="text-xl font-semibold text-white truncate">
+          {selectedProfile?.name || "Marcadores"}
+        </h1>
+        {!isEmpty && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={toggleEditMode}
+              aria-pressed={isEditMode}
+              className="px-3 h-10 text-sm rounded-lg text-gray-300 hover:text-white hover:bg-neutral-light transition-colors"
+            >
+              {isEditMode ? "Listo" : "Editar"}
+            </button>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 h-10 text-sm font-medium bg-primary hover:bg-primary/80 text-white rounded-lg transition-colors"
+            >
+              Añadir marcador
+            </button>
+          </div>
+        )}
       </div>
-    );
-  }
 
-  if (!bookmarks || bookmarks.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-gray-400">
-        <p className="text-4xl mb-3">📭</p>
-        <p className="text-sm">No tienes bookmarks en este perfil</p>
-        <p className="text-xs mt-1">
-          Perfil:{" "}
-          <span className="text-primary">
-            {selectedProfile?.name || "general"}
-          </span>
-        </p>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="mt-4 px-4 py-2 text-sm bg-primary/20 hover:bg-primary/30 text-primary rounded-lg transition-colors flex items-center gap-2"
+      {isEmpty ? (
+        <div className="flex flex-col items-center justify-center gap-4 min-h-32 text-center">
+          <p className="text-sm text-gray-300">
+            Este perfil no tiene marcadores.
+          </p>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="px-4 h-10 text-sm font-medium bg-primary hover:bg-primary/80 text-white rounded-lg transition-colors"
+          >
+            Añadir marcador
+          </button>
+        </div>
+      ) : (
+        <ul
+          aria-busy={isRefreshing || isReordering}
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
         >
-          <AddIcon className="w-4 h-4" />
-          Agregar bookmark
-        </button>
+          {bookmarks.map((bookmark: Bookmark, index: number) => (
+            <li
+              key={bookmark.id}
+              className="group relative flex flex-col items-center h-32 px-1 pt-3 bg-neutral-light rounded-lg hover:bg-neutral-light/70 transition-colors"
+            >
+              <BookmarkIcon
+                key={bookmark.imagen}
+                imagen={bookmark.imagen}
+                title={bookmark.title}
+              />
+              {isEditMode ? (
+                <p className="mt-2 px-2 w-full text-sm font-medium text-white text-center truncate">
+                  {bookmark.title}
+                </p>
+              ) : (
+                <a
+                  href={bookmark.link}
+                  rel="noopener noreferrer"
+                  className="mt-2 px-2 w-full text-sm font-medium text-white text-center truncate rounded-lg after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary-light"
+                >
+                  {bookmark.title}
+                </a>
+              )}
+              <div className="mt-1 h-9 w-full">
+                {isEditMode ? (
+                  <div className="flex justify-center">
+                    <button
+                      onClick={() => handleMoveUp(index)}
+                      disabled={index === 0 || isReordering}
+                      className={iconButton}
+                      aria-label={`Mover antes ${bookmark.title}`}
+                      title="Mover antes"
+                    >
+                      <ArrowBackIcon fontSize="small" />
+                    </button>
+                    <button
+                      onClick={() => handleMoveDown(index)}
+                      disabled={index === bookmarks.length - 1 || isReordering}
+                      className={iconButton}
+                      aria-label={`Mover después ${bookmark.title}`}
+                      title="Mover después"
+                    >
+                      <ArrowForwardIcon fontSize="small" />
+                    </button>
+                    <button
+                      onClick={() => handleEditBookmark(bookmark)}
+                      className={iconButton}
+                      aria-label={`Editar ${bookmark.title}`}
+                      title="Editar"
+                    >
+                      <EditIcon fontSize="small" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteBookmark(bookmark.id)}
+                      disabled={isDeleting === bookmark.id}
+                      className={`${iconButton} hover:text-red-400`}
+                      aria-label={`Eliminar ${bookmark.title}`}
+                      title="Eliminar"
+                    >
+                      <DeleteIcon fontSize="small" />
+                    </button>
+                  </div>
+                ) : (
+                  <p className="px-2 text-xs text-gray-400 truncate text-center">
+                    {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
+      {isModalOpen && (
         <BookmarkModal
-          isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           onSuccess={refreshProfile}
           profileId={selectedProfile?.id}
           mode="create"
         />
-      </div>
-    );
-  }
+      )}
 
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="text-sm font-medium text-gray-400">
-            Perfil:{" "}
-            <span className="text-primary font-semibold">
-              {selectedProfile?.name}
-            </span>
-          </h3>
-          <span className="text-xs text-gray-500">
-            {bookmarks.length} bookmarks
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={toggleEditMode}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors ${
-              isEditMode
-                ? "bg-primary/30 text-primary border border-primary/50"
-                : "bg-neutral/50 text-gray-400 hover:text-white hover:bg-neutral/70 border border-transparent"
-            }`}
-          >
-            <EditIcon className="w-4 h-4" />
-            Edit panel
-          </button>
-
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary/20 hover:bg-primary/30 text-primary rounded-lg transition-colors"
-          >
-            <AddIcon className="w-4 h-4" />
-            Add
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {bookmarks.map((bookmark: Bookmark, index: number) => (
-          <div
-            key={bookmark.id}
-            className={`group relative flex flex-col items-center p-3 bg-neutral/30 rounded-lg border transition-all duration-200 ${
-              isEditMode
-                ? "border-primary/50 hover:border-primary hover:bg-primary-transparent"
-                : "border-primary-transparent hover:border-primary hover:bg-primary-transparent"
-            } ${isEditMode ? "hover:scale-105" : "hover:scale-105"}`}
-          >
-            <div
-              className={`absolute -top-2 -right-2 flex gap-1 transition-all duration-200 ${
-                isEditMode ? "opacity-100" : "opacity-0 pointer-events-none"
-              }`}
-            >
-              <button
-                onClick={() => handleMoveUp(index)}
-                disabled={index === 0}
-                className="w-6 h-6 flex items-center justify-center bg-gray-500 hover:bg-gray-600 rounded-full text-white text-xs transition-all duration-200 shadow-lg disabled:opacity-30 disabled:cursor-not-allowed"
-                title="Mover arriba"
-              >
-                <ArrowUpwardIcon className="w-3.5 h-3.5" />
-              </button>
-
-              <button
-                onClick={() => handleMoveDown(index)}
-                disabled={index === bookmarks.length - 1}
-                className="w-6 h-6 flex items-center justify-center bg-gray-500 hover:bg-gray-600 rounded-full text-white text-xs transition-all duration-200 shadow-lg disabled:opacity-30 disabled:cursor-not-allowed"
-                title="Mover abajo"
-              >
-                <ArrowDownwardIcon className="w-3.5 h-3.5" />
-              </button>
-
-              <button
-                onClick={() => handleEditBookmark(bookmark)}
-                className="w-6 h-6 flex items-center justify-center bg-blue-500 hover:bg-blue-600 rounded-full text-white text-xs transition-all duration-200 shadow-lg hover:shadow-blue-500/50"
-                title="Editar bookmark"
-              >
-                <EditIcon className="w-3.5 h-3.5" />
-              </button>
-
-              <button
-                onClick={() => handleDeleteBookmark(bookmark.id)}
-                disabled={isDeleting === bookmark.id}
-                className="w-6 h-6 flex items-center justify-center bg-red-500 hover:bg-red-600 rounded-full text-white text-xs transition-all duration-200 shadow-lg hover:shadow-red-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Eliminar bookmark"
-              >
-                {isDeleting === bookmark.id ? (
-                  <CircularProgress size={14} color="inherit" />
-                ) : (
-                  <CloseIcon className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-
-            {isEditMode ? (
-              <div className="flex flex-col items-center w-full cursor-default">
-                <div className="w-10 h-10 mb-1.5 flex items-center justify-center">
-                  {bookmark.imagen ? (
-                    <img
-                      src={bookmark.imagen}
-                      alt={bookmark.title}
-                      className="w-8 h-8 rounded-lg object-contain opacity-75"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
-                        const parent = (e.target as HTMLImageElement)
-                          .parentElement;
-                        if (parent) {
-                          const placeholder = document.createElement("span");
-                          placeholder.className = "text-2xl";
-                          placeholder.textContent = "🔗";
-                          parent.appendChild(placeholder);
-                        }
-                      }}
-                    />
-                  ) : (
-                    <span className="text-2xl">🔗</span>
-                  )}
-                </div>
-
-                <p className="text-xs font-medium text-white text-center truncate w-full opacity-75">
-                  {bookmark.title}
-                </p>
-
-                <p className="text-[10px] text-gray-500 truncate w-full text-center">
-                  {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
-                </p>
-
-                <span className="text-[8px] text-primary mt-1">
-                  🔒 editando
-                </span>
-              </div>
-            ) : (
-              <a
-                href={bookmark.link}
-                rel="noopener noreferrer"
-                className="flex flex-col items-center w-full"
-              >
-                <div className="w-10 h-10 mb-1.5 flex items-center justify-center">
-                  {bookmark.imagen ? (
-                    <img
-                      src={bookmark.imagen}
-                      alt={bookmark.title}
-                      className="w-8 h-8 rounded-lg object-contain"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
-                        const parent = (e.target as HTMLImageElement)
-                          .parentElement;
-                        if (parent) {
-                          const placeholder = document.createElement("span");
-                          placeholder.className = "text-2xl";
-                          placeholder.textContent = "🔗";
-                          parent.appendChild(placeholder);
-                        }
-                      }}
-                    />
-                  ) : (
-                    <span className="text-2xl">🔗</span>
-                  )}
-                </div>
-
-                <p className="text-xs font-medium text-white group-hover:text-primary transition-colors text-center truncate w-full">
-                  {bookmark.title}
-                </p>
-
-                <p className="text-[10px] text-gray-500 truncate w-full text-center">
-                  {bookmark.link.replace(/^https?:\/\//, "").split("/")[0]}
-                </p>
-              </a>
-            )}
-
-            {isEditMode && (
-              <div className="absolute -bottom-1 -left-1 text-[8px] text-gray-500">
-                #{index + 1}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <BookmarkModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={refreshProfile}
-        profileId={selectedProfile?.id}
-        mode="create"
-      />
-
-      <BookmarkModal
-        isOpen={isEditModalOpen}
-        onClose={() => {
-          setIsEditModalOpen(false);
-          setEditingBookmark(null);
-        }}
-        onSuccess={refreshProfile}
-        profileId={selectedProfile?.id}
-        mode="edit"
-        bookmarkData={editingBookmark || undefined}
-      />
+      {isEditModalOpen && editingBookmark && (
+        <BookmarkModal
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setEditingBookmark(null);
+          }}
+          onSuccess={refreshProfile}
+          profileId={selectedProfile?.id}
+          mode="edit"
+          bookmarkData={editingBookmark}
+        />
+      )}
     </div>
   );
 };

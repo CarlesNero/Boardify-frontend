@@ -3,11 +3,9 @@ import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
-import { CircularProgress } from "@mui/material";
 
 const ProfilePage = () => {
   const {
-    user,
     editingProfileId,
     editingProfileName,
     location,
@@ -19,7 +17,7 @@ const ProfilePage = () => {
     handleMoveDown,
     handleMoveUp,
     handleSaveConfig,
-    isLoading,
+    saveMessage,
     isSaving,
     setEditingProfileId,
     setEditingProfileName,
@@ -27,29 +25,23 @@ const ProfilePage = () => {
     theme,
   } = useProfile();
 
-  if (isLoading && !user) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="text-primary" />
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-4xl mx-auto p-6">
+    <div className="max-w-4xl mx-auto px-4 py-6">
       <h1 className="text-2xl font-bold text-white mb-6">Configuración</h1>
 
-      <div className="bg-neutral-light rounded-xl p-6 border border-primary-transparent mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4">
-          Configuración general
-        </h2>
+      <div className="bg-neutral-light rounded-xl p-4 sm:p-6 mb-6">
+        <h2 className="text-lg font-semibold text-white mb-4">General</h2>
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">
+            <label
+              htmlFor="theme"
+              className="block text-sm font-medium text-gray-300 mb-1.5"
+            >
               Tema
             </label>
             <select
+              id="theme"
               value={theme}
               onChange={(e) => setTheme(e.target.value)}
               className="w-full max-w-xs px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary"
@@ -60,10 +52,14 @@ const ProfilePage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">
-              Localización
+            <label
+              htmlFor="location"
+              className="block text-sm font-medium text-gray-300 mb-1.5"
+            >
+              Idioma
             </label>
             <select
+              id="location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               className="w-full max-w-xs px-4 py-2.5 bg-neutral/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary"
@@ -75,52 +71,33 @@ const ProfilePage = () => {
             </select>
           </div>
 
-          <button
-            onClick={handleSaveConfig}
-            disabled={isSaving}
-            className="px-6 py-2.5 bg-primary hover:bg-primary/80 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
-          >
-            {isSaving ? (
-              <>
-                <CircularProgress size={20} color="inherit" />
-                Guardando...
-              </>
-            ) : (
-              "Guardar configuración"
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={handleSaveConfig}
+              disabled={isSaving}
+              className="px-6 py-2.5 bg-primary hover:bg-primary/80 text-white rounded-lg transition-colors disabled:opacity-50"
+            >
+              Guardar configuración
+            </button>
+            <p role="status" className="text-sm text-gray-300">
+              {isSaving ? "Guardando…" : saveMessage}
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="bg-neutral-light rounded-xl p-6 border border-primary-transparent">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">Mis perfiles</h2>
-          <span className="text-xs text-gray-500">
-            {profiles.length} perfiles
-          </span>
-        </div>
+      <div className="bg-neutral-light rounded-xl p-4 sm:p-6">
+        <h2 className="text-lg font-semibold text-white mb-4">Perfiles</h2>
 
-        <div className="space-y-2">
+        <ul className="divide-y divide-gray-700">
           {profiles.map((profile) => {
             const visualIndex = profiles.findIndex((p) => p.id === profile.id);
 
             return (
-              <div
+              <li
                 key={profile.id}
-                className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-                  selectedProfile?.id === profile.id
-                    ? "border-primary bg-primary/10"
-                    : "border-gray-700 hover:border-gray-600"
-                }`}
+                className="flex items-center gap-3 min-h-14 py-2"
               >
-                {selectedProfile?.id === profile.id && (
-                  <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
-                )}
-
-                <span className="text-xs text-gray-500 w-6 text-right">
-                  #{visualIndex + 1}
-                </span>
-
                 {editingProfileId === profile.id ? (
                   <input
                     type="text"
@@ -134,18 +111,16 @@ const ProfilePage = () => {
                         setEditingProfileId(null);
                       }
                     }}
-                    className="flex-1 px-3 py-1 bg-neutral/50 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                    aria-label="Nombre del perfil"
+                    className="min-w-0 flex-1 px-3 h-9 bg-neutral/50 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-primary"
                     autoFocus
                   />
                 ) : (
-                  <span
-                    className={`flex-1 text-sm ${
-                      selectedProfile?.id === profile.id
-                        ? "text-primary font-medium"
-                        : "text-gray-300"
-                    }`}
-                  >
+                  <span className="min-w-0 flex-1 text-sm text-white truncate">
                     {profile.name}
+                    {selectedProfile?.id === profile.id && (
+                      <span className="ml-3 text-xs text-gray-400">Activo</span>
+                    )}
                   </span>
                 )}
 
@@ -156,15 +131,15 @@ const ProfilePage = () => {
                         onClick={() =>
                           handleEditProfile(profile.id, editingProfileName)
                         }
-                        className="p-1 text-green-400 hover:bg-green-500/10 rounded transition-colors"
+                        className="px-3 h-9 text-sm text-white hover:bg-neutral rounded-lg transition-colors"
                       >
-                        ✓
+                        Guardar
                       </button>
                       <button
                         onClick={() => setEditingProfileId(null)}
-                        className="p-1 text-gray-400 hover:bg-gray-500/10 rounded transition-colors"
+                        className="px-3 h-9 text-sm text-gray-300 hover:text-white hover:bg-neutral rounded-lg transition-colors"
                       >
-                        ✕
+                        Cancelar
                       </button>
                     </>
                   ) : (
@@ -174,51 +149,55 @@ const ProfilePage = () => {
                           setEditingProfileId(profile.id);
                           setEditingProfileName(profile.name);
                         }}
-                        className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
+                        className="w-9 h-9 flex items-center justify-center text-gray-300 hover:text-white rounded transition-colors"
+                        aria-label={`Editar nombre de ${profile.name}`}
                         title="Editar nombre"
                       >
-                        <EditIcon className="w-4 h-4" />
+                        <EditIcon fontSize="small" />
                       </button>
 
                       <button
                         onClick={() => handleMoveUp(profile.id)}
                         disabled={visualIndex === 0}
-                        className="p-1 text-gray-400 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-9 h-9 flex items-center justify-center text-gray-300 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        aria-label={`Mover arriba ${profile.name}`}
                         title="Mover arriba"
                       >
-                        <ArrowUpwardIcon className="w-4 h-4" />
+                        <ArrowUpwardIcon fontSize="small" />
                       </button>
 
                       <button
                         onClick={() => handleMoveDown(profile.id)}
                         disabled={visualIndex === profiles.length - 1}
-                        className="p-1 text-gray-400 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-9 h-9 flex items-center justify-center text-gray-300 hover:text-white rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        aria-label={`Mover abajo ${profile.name}`}
                         title="Mover abajo"
                       >
-                        <ArrowDownwardIcon className="w-4 h-4" />
+                        <ArrowDownwardIcon fontSize="small" />
                       </button>
 
                       <button
                         onClick={() => handleDeleteProfile(profile.id)}
                         disabled={selectedProfile?.id === profile.id}
-                        className="p-1 text-gray-400 hover:text-red-400 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-9 h-9 flex items-center justify-center text-gray-300 hover:text-red-400 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        aria-label={`Eliminar perfil ${profile.name}`}
                         title="Eliminar perfil"
                       >
-                        <DeleteIcon className="w-4 h-4" />
+                        <DeleteIcon fontSize="small" />
                       </button>
                     </>
                   )}
                 </div>
-              </div>
+              </li>
             );
           })}
+        </ul>
 
-          {profiles.length === 0 && (
-            <div className="text-center text-gray-400 py-4">
-              No tienes perfiles. Crea uno desde el menú principal.
-            </div>
-          )}
-        </div>
+        {profiles.length === 0 && (
+          <div className="text-sm text-gray-300">
+            No tienes perfiles. Crea uno desde el menú de la cuenta.
+          </div>
+        )}
       </div>
     </div>
   );

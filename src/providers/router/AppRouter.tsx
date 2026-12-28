@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { Suspense, lazy } from "react";
+import { AppSkeleton } from "@/components/AppSkeleton";
 import { AuthInitializer } from "@/components/AuthInitializer";
 import { MainLayout } from "@/layouts/MainLayout";
 import { AuthLayout } from "@/layouts/AuthLayout";
@@ -15,7 +16,7 @@ const RegisterPage = lazy(() => import("@/pages/Register/RegisterPage"));
 export const AppRouter = () => {
   return (
     <AuthInitializer>
-      <Suspense fallback={<div>Cargando...</div>}>
+      <Suspense fallback={<AppSkeleton />}>
         <Routes>
           <Route element={<AuthLayout />}>
             <Route
