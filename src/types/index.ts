@@ -6,7 +6,6 @@ export interface User {
   id: number;
   user: string;
   email: string;
-  password?: string;
   isActive: boolean;
   createdAt: string;
   config: Config;
@@ -54,29 +53,10 @@ export interface Widget {
   enabled: boolean;
 }
 
-// ============ AUTENTICACIÓN ============
-export interface LoginCredentials {
-  email: string;
-  password: string;
-}
-
-export interface RegisterData {
-  user: string;
-  email: string;
-  password: string;
-}
-
-export interface AuthResponse {
-  access_token: string;
-  user?: User;
-}
-
 // ============ ESTADO DE REDUX ============
 export interface AuthState {
-  token: string | null;
   user: User | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
   selectedProfile: Profile | null;
 }
 

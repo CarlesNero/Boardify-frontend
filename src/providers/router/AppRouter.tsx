@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import { Suspense, lazy } from "react";
 import { AppSkeleton } from "@/components/AppSkeleton";
 import { AuthInitializer } from "@/components/AuthInitializer";
@@ -11,7 +11,6 @@ import ProfilePage from "@/pages/Profile/ProfilePage";
 
 const HomePage = lazy(() => import("@/pages/Home/HomePage"));
 const LoginPage = lazy(() => import("@/pages/Login/LoginPage"));
-const RegisterPage = lazy(() => import("@/pages/Register/RegisterPage"));
 
 export const AppRouter = () => {
   return (
@@ -24,14 +23,6 @@ export const AppRouter = () => {
               element={
                 <PublicRoute>
                   <LoginPage />
-                </PublicRoute>
-              }
-            />
-            <Route
-              path={routePaths[AppRoutes.REGISTER]}
-              element={
-                <PublicRoute>
-                  <RegisterPage />
                 </PublicRoute>
               }
             />
@@ -55,6 +46,11 @@ export const AppRouter = () => {
               }
             />
           </Route>
+
+          <Route
+            path="*"
+            element={<Navigate to={routePaths[AppRoutes.HOME]} replace />}
+          />
         </Routes>
       </Suspense>
     </AuthInitializer>

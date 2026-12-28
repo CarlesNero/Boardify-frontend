@@ -18,7 +18,9 @@ export const useBookmark = () => {
   const bookmarks = useMemo(() => {
     const items = selectedProfile?.bookmarks || [];
 
-    return [...items].sort((a, b) => (a.position || 0) - (b.position || 0));
+    return [...items].sort(
+      (a, b) => (a.position || 0) - (b.position || 0) || a.id - b.id,
+    );
   }, [selectedProfile?.bookmarks]);
 
   const handleMoveUp = async (index: number) => {

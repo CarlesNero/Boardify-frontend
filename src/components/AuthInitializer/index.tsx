@@ -1,14 +1,16 @@
 // src/components/AuthInitializer/index.tsx
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAppDispatch } from "@/store/hooks";
-import {
-  setUser,
-  setLoading,
-  logout,
-  setSelectedProfile,
-} from "@/store/slices/authSlice";
+import { setUser } from "@/store/slices/authSlice";
+import { selectedProfileStorage } from "@/store/selectedProfileStorage";
 import { AppSkeleton } from "@/components/AppSkeleton";
+import { Button } from "@/components/common";
 import authService from "@/api/authService";
+
+const PROFILE_PARAM = "perfil";
+// Versiones anteriores guardaban aquí el token y los datos del usuario.
+const LEGACY_KEYS = ["access_token", "user", "selectedProfile"];
 
 interface AuthInitializerProps {
   children: React.ReactNode;
@@ -18,72 +20,66 @@ export const AuthInitializer: React.FC<AuthInitializerProps> = ({
   children,
 }) => {
   const dispatch = useAppDispatch();
-  const [isInitialized, setIsInitialized] = useState(false);
-  const token = localStorage.getItem("access_token");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+  const requestedProfile = searchParams.get(PROFILE_PARAM);
+
+  const loadSession = useCallback(async () => {
+    try {
+      const user = await authService.getSession();
+      if (user) dispatch(setUser(user));
+      else selectedProfileStorage.clear();
+      setStatus("ready");
+    } catch (error) {
+      console.error("Error al cargar la sesión:", error);
+      setStatus("error");
+    }
+  }, [dispatch]);
 
   useEffect(() => {
-    const initAuth = async () => {
-      if (!token) {
-        setIsInitialized(true);
-        return;
-      }
+    LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
+    // El hub enlaza cada perfil con ?perfil=<id>.
+    const profileId = Number(
+      new URLSearchParams(window.location.search).get(PROFILE_PARAM),
+    );
+    if (profileId) selectedProfileStorage.set(profileId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadSession();
+  }, [loadSession]);
 
-      dispatch(setLoading(true));
+  useEffect(() => {
+    if (status !== "ready" || requestedProfile === null) return;
+    setSearchParams(
+      (params) => {
+        params.delete(PROFILE_PARAM);
+        return params;
+      },
+      { replace: true },
+    );
+  }, [status, requestedProfile, setSearchParams]);
 
-      try {
-        // ✅ Obtener el usuario completo
-        const userData = await authService.getProfile();
+  if (status === "loading") return <AppSkeleton />;
 
-        if (userData) {
-          // ✅ 1. Guardar el usuario en Redux
-          dispatch(setUser(userData));
-
-          // ✅ 2. Restaurar el perfil seleccionado
-          const storedProfileId = localStorage.getItem("selectedProfileId");
-
-          if (
-            storedProfileId &&
-            userData.profiles &&
-            userData.profiles.length > 0
-          ) {
-            // Buscar el perfil guardado por ID
-            const savedProfile = userData.profiles.find(
-              (p) => p.id === parseInt(storedProfileId),
-            );
-
-            if (savedProfile) {
-              // ✅ Perfil encontrado, seleccionarlo
-
-              dispatch(setSelectedProfile(savedProfile));
-            } else {
-              // ❌ Perfil no encontrado, seleccionar el primero
-
-              dispatch(setSelectedProfile(userData.profiles[0]));
-            }
-          } else if (userData.profiles && userData.profiles.length > 0) {
-            // ✅ No hay perfil guardado, seleccionar el primero
-
-            dispatch(setSelectedProfile(userData.profiles[0]));
-          }
-        }
-      } catch (error) {
-        console.error("Error al cargar perfil:", error);
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("user");
-        localStorage.removeItem("selectedProfile");
-        localStorage.removeItem("selectedProfileId");
-        dispatch(logout());
-      } finally {
-        dispatch(setLoading(false));
-        setIsInitialized(true);
-      }
-    };
-
-    initAuth();
-  }, [dispatch, token]);
-
-  if (!isInitialized) {
-    return <AppSkeleton />;
+  if (status === "error") {
+    return (
+      <main
+        role="alert"
+        className="min-h-screen flex flex-col items-center justify-center gap-4 p-4 text-center"
+      >
+        <p className="text-white">No se ha podido conectar con Boardify.</p>
+        <Button
+          theme="primary"
+          onClick={() => {
+            setStatus("loading");
+            loadSession();
+          }}
+        >
+          Reintentar
+        </Button>
+      </main>
+    );
   }
 
   return <>{children}</>;

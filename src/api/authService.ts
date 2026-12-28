@@ -1,40 +1,32 @@
 // src/api/authService.ts
-import api from "./axios";
-import {
-  type LoginCredentials,
-  type RegisterData,
-  type AuthResponse,
-  type User,
-} from "@/types";
+import { isAxiosError } from "axios";
+import api, { SESSION_URL } from "./axios";
+import type { User } from "@/types";
+
+export type LoginMode = "google" | "local";
+
+export const loginUrl = (mode: LoginMode) => `/auth/oidc/login?mode=${mode}`;
 
 export const authService = {
-  login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>("/auth/login", credentials);
-    return response.data;
-  },
-
-  register: async (userData: RegisterData): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>("/auth/register", userData);
-    return response.data;
-  },
-
-  // ✅ Asegurar que getProfile carga los bookmarks
-  getProfile: async (): Promise<User> => {
-    const response = await api.get<User>("/auth/me");
-    return response.data;
+  /** Usuario de la sesión abierta, o `null` si no hay ninguna. */
+  getSession: async (): Promise<User | null> => {
+    try {
+      return await authService.refreshProfile();
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 401) return null;
+      throw error;
+    }
   },
 
   refreshProfile: async (): Promise<User> => {
-    const response = await api.get<User>("/auth/me");
+    const response = await api.get<User>(SESSION_URL);
     return response.data;
   },
 
-  logout: async (): Promise<{ success: boolean }> => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("selectedProfile");
-    localStorage.removeItem("selectedProfileId");
-    return { success: true };
+  /** Cierra la sesión de Boardify y devuelve dónde cerrar la de Suite Auth. */
+  logout: async (): Promise<string> => {
+    const response = await api.post<{ logout_url: string }>("/auth/logout");
+    return response.data.logout_url;
   },
 };
 
