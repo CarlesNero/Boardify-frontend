@@ -46,7 +46,7 @@ export const Header = () => {
   const profiles = useMemo(
     () =>
       [...(user?.profiles || [])].sort(
-        (a, b) => (a.position || 0) - (b.position || 0),
+        (a, b) => (a.position || 0) - (b.position || 0) || a.id - b.id,
       ),
     [user?.profiles],
   );
