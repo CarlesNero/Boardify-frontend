@@ -1,44 +1,44 @@
 import api from "./axios";
 
 export const profileService = {
-  getProfiles: () => api.get("/profiles"),
-  getProfile: (id: number) => api.get(`/profiles/${id}`),
-  createProfile: (data: { name: string }) => api.post("/profiles", data),
+  getProfiles: () => api.get("/api/profiles"),
+  getProfile: (id: number) => api.get(`/api/profiles/${id}`),
+  createProfile: (data: { name: string }) => api.post("/api/profiles", data),
   updateProfile: (id: number, data: { name: string }) =>
-    api.put(`/profiles/${id}`, data),
-  deleteProfile: (id: number) => api.delete(`/profiles/${id}`),
+    api.put(`/api/profiles/${id}`, data),
+  deleteProfile: (id: number) => api.delete(`/api/profiles/${id}`),
   reorderProfiles: (profileIds: number[]) =>
-    api.patch("/profiles/reorder", { profileIds }),
+    api.patch("/api/profiles/reorder", { profileIds }),
 };
 
 export const bookmarkService = {
   getBookmarks: (profileId: number) =>
-    api.get(`/bookmarks/profile/${profileId}`),
-  getBookmark: (id: number) => api.get(`/bookmarks/${id}`),
+    api.get(`/api/bookmarks/profile/${profileId}`),
+  getBookmark: (id: number) => api.get(`/api/bookmarks/${id}`),
   createBookmark: (data: {
     title: string;
     link: string;
     imagen?: string;
     profileId?: number;
-  }) => api.post("/bookmarks", data),
+  }) => api.post("/api/bookmarks", data),
   updateBookmark: (
     id: number,
     data: { title?: string; link?: string; imagen?: string },
-  ) => api.put(`/bookmarks/${id}`, data),
-  deleteBookmark: (id: number) => api.delete(`/bookmarks/${id}`),
+  ) => api.put(`/api/bookmarks/${id}`, data),
+  deleteBookmark: (id: number) => api.delete(`/api/bookmarks/${id}`),
   deleteMultiple: (ids: number[]) =>
-    api.delete("/bookmarks", { data: { ids } }),
+    api.delete("/api/bookmarks", { data: { ids } }),
   reorderBookmarks: (profileId: number, bookmarkIds: number[]) =>
-    api.patch("/bookmarks/reorder", {
+    api.patch("/api/bookmarks/reorder", {
       profileId,
       bookmarkIds,
     }),
-  getConfig: () => api.get("/config"),
+  getConfig: () => api.get("/api/config"),
   updateConfig: (data: { theme?: string; location?: string }) =>
-    api.put("/config", data),
+    api.put("/api/config", data),
 };
 export const configProfile = {
-  getConfig: () => api.get("/config"),
+  getConfig: () => api.get("/api/config"),
   updateConfig: (data: { theme?: string; location?: string }) =>
-    api.put("/config", data),
+    api.put("/api/config", data),
 };

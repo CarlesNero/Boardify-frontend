@@ -1,7 +1,9 @@
+import { selectedProfileStorage } from "@/store/selectedProfileStorage";
+
 const block = "bg-neutral-light rounded-lg motion-safe:animate-pulse";
 
 export const AppSkeleton = () => {
-  if (!localStorage.getItem("access_token")) return null;
+  if (!selectedProfileStorage.get()) return null;
 
   return (
     <div role="status" aria-label="Cargando">

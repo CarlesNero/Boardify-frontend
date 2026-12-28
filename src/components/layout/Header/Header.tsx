@@ -1,25 +1,32 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useId, useMemo } from "react";
 import TerminalIcon from "@mui/icons-material/Terminal";
-import PersonIcon from "@mui/icons-material/Person";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import LogoutIcon from "@mui/icons-material/Logout";
+import SettingsIcon from "@mui/icons-material/Settings";
+import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
-import { Button } from "../../common";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { AppRoutes, routePaths } from "@/config/router/routePaths";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { logout, setSelectedProfile, setUser } from "@/store/slices/authSlice";
+import { setSelectedProfile, setUser } from "@/store/slices/authSlice";
+import { selectedProfileStorage } from "@/store/selectedProfileStorage";
 import type { Profile } from "@/types";
 import authService from "@/api/authService";
 import { profileService } from "@/api/profileService";
 import { ProfileModal, EditProfileModal } from "@/components/common";
 
+const SUITE_ACCOUNT_URL = "https://auth.csanchezm.es/cuenta";
+
+const menuItemClass =
+  "flex items-center gap-3 w-full min-h-11 px-4 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors disabled:opacity-60";
+
 export const Header = () => {
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { user, isAuthenticated, selectedProfile } = useAppSelector(
-    (state) => state.auth,
-  );
+  const { user, selectedProfile } = useAppSelector((state) => state.auth);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
@@ -29,7 +36,12 @@ export const Header = () => {
     null,
   );
 
+  const [isLeaving, setIsLeaving] = useState(false);
+
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const accountName = user?.user || user?.email.split("@")[0] || "";
 
   const profiles = useMemo(
     () =>
@@ -40,22 +52,36 @@ export const Header = () => {
   );
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+    if (!isMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setIsMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMenuOpen]);
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("selectedProfile");
-    dispatch(logout());
-    navigate(routePaths[AppRoutes.LOGIN]);
+  const handleLogout = async () => {
+    setIsLeaving(true);
+    try {
+      const logoutUrl = await authService.logout();
+      selectedProfileStorage.clear();
+      window.location.assign(logoutUrl);
+    } catch (error) {
+      console.error("Error al cerrar sesión:", error);
+      setIsLeaving(false);
+      alert("No se ha podido cerrar la sesión. Inténtalo otra vez.");
+    }
   };
 
   const toggleMenu = () => {
@@ -181,140 +207,163 @@ export const Header = () => {
 
       <div className="flex items-center gap-4">
         <div className="relative" ref={menuRef}>
-          <Button
-            theme="outline"
-            form="circle"
-            size="xs"
+          <button
+            ref={menuButtonRef}
+            type="button"
             onClick={toggleMenu}
-            aria-label="Cuenta"
             aria-expanded={isMenuOpen}
+            aria-controls={menuId}
+            className="flex items-center gap-2 min-h-11 py-1 pl-1 pr-2 rounded-full border border-gray-700 text-sm font-medium text-white hover:border-gray-500 transition-colors"
           >
-            <PersonIcon />
-          </Button>
+            <span
+              aria-hidden="true"
+              className="grid place-items-center w-8 h-8 shrink-0 rounded-full bg-primary font-bold uppercase"
+            >
+              {accountName.charAt(0)}
+            </span>
+            <span className="sr-only">Cuenta de</span>{" "}
+            <span className="max-w-24 sm:max-w-40 truncate">{accountName}</span>
+            <ExpandMoreIcon
+              aria-hidden="true"
+              fontSize="small"
+              className={`text-gray-400 transition-transform ${isMenuOpen ? "rotate-180" : ""}`}
+            />
+          </button>
 
           {isMenuOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setIsMenuOpen(false)}
-              />
-
-              <div className="absolute right-0 mt-2 w-64 bg-gray-800 rounded-lg shadow-lg py-1 z-20 border border-gray-700 max-h-[80vh] overflow-y-auto">
-                {isAuthenticated ? (
-                  <>
-                    <div className="px-4 py-2 border-b border-gray-700 sticky top-0 bg-gray-800">
-                      {user?.user && (
-                        <p className="text-sm font-medium text-white truncate">
-                          {user.user}
-                        </p>
-                      )}
-                      <p className="text-xs text-gray-400 truncate">
-                        {user?.email}
-                      </p>
-                    </div>
-
-                    {profiles.length > 0 && (
-                      <>
-                        <div className="px-4 pt-2 text-xs text-gray-400">
-                          Perfiles
-                        </div>
-                        {profiles.map((profile) => (
-                          <div
-                            key={profile.id}
-                            className="flex items-center justify-between w-full px-4 py-2 hover:bg-gray-700 transition-colors group"
-                          >
-                            <button
-                              onClick={() => handleSelectProfile(profile)}
-                              className={`flex-1 text-left text-sm transition-colors ${
-                                selectedProfile?.id === profile.id
-                                  ? "text-white"
-                                  : "text-gray-300 hover:text-white"
-                              } ${loadingProfileId === profile.id ? "opacity-50" : ""}`}
-                              disabled={loadingProfileId !== null}
-                            >
-                              {profile.name}
-                              {selectedProfile?.id === profile.id && (
-                                <CheckIcon className="w-4 h-4 text-primary-light inline ml-2" />
-                              )}
-                            </button>
-
-                            <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                              <button
-                                onClick={() => handleEditProfile(profile)}
-                                className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
-                                aria-label={`Editar ${profile.name}`}
-                                title="Editar perfil"
-                              >
-                                <EditIcon className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteProfile(profile)}
-                                disabled={isDeletingProfile === profile.id}
-                                className="p-1 text-gray-400 hover:text-red-400 rounded transition-colors disabled:opacity-50"
-                                aria-label={`Eliminar ${profile.name}`}
-                                title="Eliminar perfil"
-                              >
-                                <DeleteIcon className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                        <hr className="border-gray-700" />
-                      </>
-                    )}
-
-                    <button
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setIsProfileModalOpen(true);
-                      }}
-                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
-                    >
-                      Crear perfil
-                    </button>
-
-                    <hr className="border-gray-700" />
-
-                    <Link
-                      to="/profile"
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      Configuración
-                    </Link>
-
-                    <hr className="border-gray-700" />
-
-                    <button
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        handleLogout();
-                      }}
-                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-400 hover:bg-gray-700 hover:text-red-300 transition-colors"
-                    >
-                      Cerrar sesión
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to={routePaths[AppRoutes.LOGIN]}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      Iniciar sesión
-                    </Link>
-                    <Link
-                      to={routePaths[AppRoutes.REGISTER]}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      Crear cuenta
-                    </Link>
-                  </>
-                )}
+            <div
+              id={menuId}
+              className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-gray-800 rounded-lg shadow-lg pb-1 z-20 border border-gray-700 max-h-[80vh] overflow-y-auto"
+            >
+              <div className="px-4 py-3 border-b border-gray-700">
+                <p className="text-sm font-medium text-white truncate">
+                  {accountName}
+                </p>
+                <p className="text-sm text-gray-400 [overflow-wrap:anywhere]">
+                  {user?.email}
+                </p>
               </div>
-            </>
+
+              {profiles.length > 0 && (
+                <>
+                  <div className="px-4 pt-2 text-xs text-gray-400">
+                    Perfiles
+                  </div>
+                  {profiles.map((profile) => (
+                    <div
+                      key={profile.id}
+                      className="flex items-center justify-between w-full px-4 py-2 hover:bg-gray-700 transition-colors group"
+                    >
+                      <button
+                        onClick={() => handleSelectProfile(profile)}
+                        className={`flex-1 text-left text-sm transition-colors ${
+                          selectedProfile?.id === profile.id
+                            ? "text-white"
+                            : "text-gray-300 hover:text-white"
+                        } ${loadingProfileId === profile.id ? "opacity-50" : ""}`}
+                        disabled={loadingProfileId !== null}
+                      >
+                        {profile.name}
+                        {selectedProfile?.id === profile.id && (
+                          <CheckIcon className="w-4 h-4 text-primary-light inline ml-2" />
+                        )}
+                      </button>
+
+                      <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => handleEditProfile(profile)}
+                          className="p-1 text-gray-400 hover:text-blue-400 rounded transition-colors"
+                          aria-label={`Editar ${profile.name}`}
+                          title="Editar perfil"
+                        >
+                          <EditIcon className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteProfile(profile)}
+                          disabled={isDeletingProfile === profile.id}
+                          className="p-1 text-gray-400 hover:text-red-400 rounded transition-colors disabled:opacity-50"
+                          aria-label={`Eliminar ${profile.name}`}
+                          title="Eliminar perfil"
+                        >
+                          <DeleteIcon className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  <hr className="border-gray-700" />
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  setIsProfileModalOpen(true);
+                }}
+                className={menuItemClass}
+              >
+                <AddIcon
+                  aria-hidden="true"
+                  fontSize="small"
+                  className="text-gray-400"
+                />
+                Crear perfil
+              </button>
+
+              <hr className="border-gray-700" />
+
+              <a href={SUITE_ACCOUNT_URL} className={menuItemClass}>
+                <PersonOutlineIcon
+                  aria-hidden="true"
+                  fontSize="small"
+                  className="text-gray-400"
+                />
+                <span className="flex-1">
+                  Mi cuenta
+                  <span className="block text-gray-400">Suite Auth</span>
+                </span>
+                <OpenInNewIcon
+                  aria-hidden="true"
+                  className="text-gray-400 w-4 h-4"
+                />
+              </a>
+
+              <Link
+                to={routePaths[AppRoutes.PROFILE]}
+                className={menuItemClass}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <SettingsIcon
+                  aria-hidden="true"
+                  fontSize="small"
+                  className="text-gray-400"
+                />
+                Configuración
+              </Link>
+
+              <hr className="border-gray-700" />
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLeaving}
+                className={menuItemClass}
+              >
+                <LogoutIcon
+                  aria-hidden="true"
+                  fontSize="small"
+                  className="text-gray-400"
+                />
+                <span>
+                  <span aria-live="polite">
+                    {isLeaving ? "Cerrando…" : "Cerrar sesión"}
+                  </span>
+                  <span className="block text-gray-400">
+                    Sales de esta app y de Suite Auth
+                  </span>
+                </span>
+              </button>
+            </div>
           )}
         </div>
       </div>

@@ -6,6 +6,13 @@ import path from "path";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // En local, la API de Boardify se sirve también desde este origen.
+  server: {
+    proxy: {
+      "/auth": "http://localhost:3000",
+      "/api": "http://localhost:3000",
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
